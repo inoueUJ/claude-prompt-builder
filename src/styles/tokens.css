@@ -1,0 +1,99 @@
+:root {
+  /* Typography */
+  --font-sans: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Neutral Surfaces — warm stone & crisp white editorial palette */
+  --bg-page: #f7f6f3;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1efe9;
+  --bg-muted: #e8e5dd;
+  --bg-code: #181a1f;
+
+  /* Borders */
+  --border-subtle: #e6e3da;
+  --border-default: #d5d0c5;
+  --border-strong: #b6afa0;
+
+  /* Text */
+  --text-primary: #1a1917;
+  --text-secondary: #4a4740;
+  --text-muted: #6e6a61;
+  --text-inverse: #ffffff;
+  --text-code: #e6ebf2;
+
+  /* Default Platform Accent (Neutral Slate-Charcoal on Landing/Compare) */
+  --accent: #22262f;
+  --accent-hover: #111318;
+  --accent-soft: #eef0f4;
+  --accent-border: #cfd4de;
+  --accent-text: #1c2028;
+
+  /* Explicit Platform Brand Tokens (usable anywhere, e.g., Landing & Compare) */
+  --claude-accent: #b84a27;
+  --claude-accent-hover: #993b1d;
+  --claude-soft: #fdf2ed;
+  --claude-border: #efc9b8;
+  --claude-text: #8c3519;
+
+  --agy-accent: #1d5bbf;
+  --agy-accent-hover: #154696;
+  --agy-soft: #eef4fc;
+  --agy-border: #bfd6f6;
+  --agy-text: #143f87;
+
+  /* Semantic Status */
+  --success: #16794c;
+  --success-soft: #eaf7f0;
+  --success-border: #b6e3cc;
+
+  --warning: #a15c07;
+  --warning-soft: #fef6e7;
+  --warning-border: #f3d59c;
+
+  --info: #1d5bbf;
+  --info-soft: #eef4fc;
+  --info-border: #c2d7f6;
+
+  --danger: #b42318;
+  --danger-soft: #fef1f0;
+  --danger-border: #f4c4bf;
+
+  /* Radius */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-full: 9999px;
+
+  /* Elevation */
+  --shadow-xs: 0 1px 2px rgba(20, 18, 14, 0.05);
+  --shadow-sm: 0 2px 6px rgba(20, 18, 14, 0.06), 0 1px 2px rgba(20, 18, 14, 0.04);
+  --shadow-md: 0 8px 20px rgba(20, 18, 14, 0.07), 0 2px 6px rgba(20, 18, 14, 0.04);
+
+  /* Layout */
+  --container-max: 1320px;
+  --header-height: 60px;
+
+  /* Transitions */
+  --ease-fast: 150ms cubic-bezier(0.2, 0, 0, 1);
+  --ease-normal: 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+[data-platform='claude'] {
+  --bg-page: #faf8f5;
+  --accent: var(--claude-accent);
+  --accent-hover: var(--claude-accent-hover);
+  --accent-soft: var(--claude-soft);
+  --accent-border: var(--claude-border);
+  --accent-text: var(--claude-text);
+}
+
+[data-platform='agy'] {
+  --bg-page: #f5f8fc;
+  --accent: var(--agy-accent);
+  --accent-hover: var(--agy-accent-hover);
+  --accent-soft: var(--agy-soft);
+  --accent-border: var(--agy-border);
+  --accent-text: var(--agy-text);
+}
