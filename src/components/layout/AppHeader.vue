@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { BookOpen, Compass, FileCode2, GitCompareArrows, Terminal } from 'lucide-vue-next'
+import { BookOpen, FileCode2, GitCompareArrows, Terminal } from 'lucide-vue-next'
 import { isValidPlatform } from '@/data/registry'
 import type { PlatformId } from '@/types/prompt'
 
@@ -32,9 +32,14 @@ const switchPlatform = (target: PlatformId) => {
     <div class="header-inner">
       <div class="header-left">
         <router-link id="nav-brand-home" to="/" class="brand-link">
-          <span class="brand-mark" aria-hidden="true">
-            <Compass :size="17" />
-          </span>
+          <img
+            src="/favicon.svg"
+            alt=""
+            width="30"
+            height="30"
+            class="brand-mark-img"
+            aria-hidden="true"
+          />
           <span class="brand-name">Agentic Playbook</span>
         </router-link>
 
@@ -140,16 +145,12 @@ const switchPlatform = (target: PlatformId) => {
   flex-shrink: 0;
 }
 
-.brand-mark {
+.brand-mark-img {
   width: 30px;
   height: 30px;
-  border-radius: 8px;
-  background: var(--accent);
-  color: var(--text-inverse);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: background-color var(--ease-normal);
+  border-radius: 7px;
+  display: block;
+  flex-shrink: 0;
 }
 
 .brand-name {

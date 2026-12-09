@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="14" fill="#1A1D24" />
+  <!-- Left Terracotta Playbook Pages (Claude) -->
+  <path d="M10 21L13.5 21.8V44.2L26.5 47.2L10 44.5V21Z" fill="#B84A27" opacity="0.82" />
+  <path d="M15.5 18.2L28.5 22.8V44.4L15.5 40.4V18.2Z" fill="#C8532E" />
+  <!-- Right Cobalt Playbook Pages (AGY) -->
+  <path d="M54 21L50.5 21.8V44.2L37.5 47.2L54 44.5V21Z" fill="#1D5BBF" opacity="0.82" />
+  <path d="M48.5 18.2L35.5 22.8V44.4L48.5 40.4V18.2Z" fill="#2567D1" />
+  <!-- Center White Compass Diamond -->
+  <path d="M32 14L38.2 32.5L32 49L25.8 32.5L32 14Z" fill="#FFFFFF" />
+  <path d="M32 28.5L35 32.5L32 36.5L29 32.5L32 28.5Z" fill="#1A1D24" />
+</svg>
