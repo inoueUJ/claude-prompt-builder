@@ -1,0 +1,34 @@
+name: Official Docs Watch
+
+on:
+  schedule:
+    # 毎週月曜 00:00 UTC (09:00 JST) に公式ドキュメント更新を巡回チェック
+    - cron: '0 0 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  watch-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run Official Docs Watch
+        id: watch
+        continue-on-error: true
+        run: |
+          node scripts/docs-watch.mjs --check --report-md docs-watch-report.md
+          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+      - name: Create issue when docs changed or broke
+        if: steps.watch.outputs.exit_code == '2'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue create \
+            --title "docs-watch: 公式ドキュメントの更新またはリンク異常を検知" \
+            --body-file docs-watch-report.md

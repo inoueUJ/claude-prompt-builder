@@ -1,4 +1,6 @@
-import './assets/main.css'
+import './styles/tokens.css'
+import './styles/reset.css'
+import './styles/components.css'
 
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
