@@ -102,8 +102,12 @@ export function renderAgyAssetMd(
   template: PromptTemplate,
   values: Record<string, string>,
 ): RenderOutput {
-  const targetFilePath = resolveTargetFilePath(template, values)
+  const outputTarget = cleanValue(values, 'output_target')
+  const isRootAgentsMd = outputTarget === 'agents_md'
+  const targetFilePath = isRootAgentsMd ? 'AGENTS.md' : resolveTargetFilePath(template, values)
+
   const frontmatterKeys = new Set([
+    'output_target',
     'rule_name',
     'trigger',
     'globs',
@@ -113,24 +117,28 @@ export function renderAgyAssetMd(
   ])
 
   const frontmatterLines: string[] = []
-  const trigger = cleanValue(values, 'trigger')
-  const globs = cleanValue(values, 'globs')
-  const skillName = cleanValue(values, 'skill_name')
-  const description = cleanValue(values, 'description')
-  const negativeTriggers = cleanValue(values, 'negative_triggers')
+  if (!isRootAgentsMd) {
+    const trigger = cleanValue(values, 'trigger')
+    const globs = cleanValue(values, 'globs')
+    const skillName = cleanValue(values, 'skill_name')
+    const description = cleanValue(values, 'description')
+    const negativeTriggers = cleanValue(values, 'negative_triggers')
 
-  if (skillName) frontmatterLines.push(`name: ${skillName}`)
-  if (trigger) frontmatterLines.push(`trigger: ${trigger}`)
-  if (trigger === 'glob' && globs) frontmatterLines.push(`globs: ${globs}`)
+    if (skillName) frontmatterLines.push(`name: ${skillName}`)
+    if (trigger) frontmatterLines.push(`trigger: ${trigger}`)
+    if (trigger === 'glob' && globs) frontmatterLines.push(`globs: ${globs}`)
 
-  if (description || negativeTriggers) {
-    const mergedDesc = [
-      description,
-      negativeTriggers ? `Don't use for ${negativeTriggers.replace(/^Don't use for\s*/i, '')}` : '',
-    ]
-      .filter(Boolean)
-      .join(' ')
-    frontmatterLines.push(`description: ${mergedDesc}`)
+    if (description || negativeTriggers) {
+      const mergedDesc = [
+        description,
+        negativeTriggers
+          ? `Don't use for ${negativeTriggers.replace(/^Don't use for\s*/i, '')}`
+          : '',
+      ]
+        .filter(Boolean)
+        .join(' ')
+      frontmatterLines.push(`description: ${mergedDesc}`)
+    }
   }
 
   const bodyBlocks = getNonEmptyFieldBlocks(template.fields, values, frontmatterKeys)
@@ -140,9 +148,13 @@ export function renderAgyAssetMd(
     sections.push(`---\n${frontmatterLines.join('\n')}\n---`)
   }
 
-  const projectTitle = cleanValue(values, 'project_title')
-  if (projectTitle) {
-    sections.push(`# ${projectTitle}`)
+  if (isRootAgentsMd) {
+    sections.push('# Workspace Rules (AGENTS.md)')
+  } else {
+    const projectTitle = cleanValue(values, 'project_title')
+    if (projectTitle) {
+      sections.push(`# ${projectTitle}`)
+    }
   }
 
   for (const { field, value } of bodyBlocks) {

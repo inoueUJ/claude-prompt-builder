@@ -1,24 +1,24 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   ArrowRight,
-  GitCompareArrows,
+  LayoutGrid,
+  List,
   RotateCcw,
   Search,
+  ShieldCheck,
+  Sparkles,
 } from 'lucide-vue-next'
 import CopyButton from '@/components/common/CopyButton.vue'
-import ProvenanceBadge from '@/components/common/ProvenanceBadge.vue'
 import { PLATFORMS } from '@/data/platforms'
 import {
   getCategoriesByPlatform,
-  getCounterpartTemplate,
   getTemplatesByPlatform,
   isValidPlatform,
 } from '@/data/registry'
 import { renderPrompt } from '@/renderers'
 import { useWorkspaceStore } from '@/stores/workspaceStore'
-import type { ProvenanceKind } from '@/types/citation'
 import type { OutputArtifactKind, PlatformId, PromptTemplate } from '@/types/prompt'
 
 const route = useRoute()
@@ -34,6 +34,9 @@ const platformMeta = computed(() => PLATFORMS[platform.value])
 const categories = computed(() => getCategoriesByPlatform(platform.value))
 const allTemplates = computed(() => getTemplatesByPlatform(platform.value))
 
+const selectedPhase = ref<'all' | '0→1' | '1→N'>('all')
+const viewMode = ref<'grid' | 'list'>('grid')
+
 watch(
   () => route.query,
   (q) => {
@@ -42,11 +45,17 @@ watch(
     if (q.kind === 'prompt' || q.kind === 'asset') {
       workspace.selectedArtifactKind = q.kind
     }
-    if (q.provenance === 'official' || q.provenance === 'popular-with-official-principles') {
-      workspace.selectedProvenance = q.provenance
+    if (q.phase === '0→1' || q.phase === '1→N') {
+      selectedPhase.value = q.phase
     }
   },
   { immediate: true },
+)
+
+const searchPlaceholder = computed(() =>
+  platform.value === 'claude'
+    ? '検索（例: 敵対レビュー, CLAUDE.md, Long Context）'
+    : '検索（例: /browser, /swarm, AGENTS.md, 敵対レビュー）',
 )
 
 const syncUrl = () => {
@@ -54,7 +63,7 @@ const syncUrl = () => {
   if (workspace.searchQuery.trim()) nextQuery.q = workspace.searchQuery.trim()
   if (workspace.selectedCategoryId !== 'all') nextQuery.cat = workspace.selectedCategoryId
   if (workspace.selectedArtifactKind !== 'all') nextQuery.kind = workspace.selectedArtifactKind
-  if (workspace.selectedProvenance !== 'all') nextQuery.provenance = workspace.selectedProvenance
+  if (selectedPhase.value !== 'all') nextQuery.phase = selectedPhase.value
   router.replace({ query: nextQuery })
 }
 
@@ -70,10 +79,7 @@ const filteredTemplates = computed(() => {
     ) {
       return false
     }
-    if (
-      workspace.selectedProvenance !== 'all' &&
-      tpl.provenance !== workspace.selectedProvenance
-    ) {
+    if (selectedPhase.value !== 'all' && !tpl.tags.includes(selectedPhase.value)) {
       return false
     }
     if (!q) return true
@@ -96,7 +102,7 @@ const hasActiveFilters = computed(
     workspace.searchQuery.trim() !== '' ||
     workspace.selectedCategoryId !== 'all' ||
     workspace.selectedArtifactKind !== 'all' ||
-    workspace.selectedProvenance !== 'all',
+    selectedPhase.value !== 'all',
 )
 
 const getDefaultRenderedText = (tpl: PromptTemplate): string => {
@@ -105,22 +111,18 @@ const getDefaultRenderedText = (tpl: PromptTemplate): string => {
   return renderPrompt(tpl, preset.values, { prefixCommandEnabled: true }).primary
 }
 
-const getCategoryLabel = (categoryId: string): string => {
-  return categories.value.find((c) => c.id === categoryId)?.label ?? categoryId
-}
-
 const getPrimaryTechBadge = (tpl: PromptTemplate): string | null => {
   if (tpl.agyGuidance?.recommendedCommands?.length) {
-    return tpl.agyGuidance.recommendedCommands.join(' ')
+    return tpl.agyGuidance.recommendedCommands[0]
   }
   if (tpl.agyGuidance?.targetFilePathTemplate) {
-    return tpl.agyGuidance.targetFilePathTemplate
+    return tpl.id === 'agy-rules-setup' ? 'AGENTS.md / rules' : 'SKILL.md'
   }
   if (tpl.claudeGuidance?.targetFilePathTemplate) {
-    return tpl.claudeGuidance.targetFilePathTemplate
+    return tpl.claudeGuidance.targetFilePathTemplate === 'CLAUDE.md' ? 'CLAUDE.md' : 'SKILL.md'
   }
   if (tpl.claudeGuidance?.structureLabel) {
-    return tpl.claudeGuidance.structureLabel
+    return tpl.claudeGuidance.structureLabel.split('（')[0]
   }
   return null
 }
@@ -135,24 +137,28 @@ const onKindChange = (val: string) => {
   syncUrl()
 }
 
-const onProvenanceChange = (val: string) => {
-  workspace.selectedProvenance = val as ProvenanceKind | 'all'
+const onPhaseChange = (val: string) => {
+  selectedPhase.value = val as 'all' | '0→1' | '1→N'
   syncUrl()
 }
 
 const clearFilters = () => {
   workspace.resetCatalogFilters()
+  selectedPhase.value = 'all'
   router.replace({ query: {} })
 }
 </script>
 
 <template>
   <div class="catalog-page page-shell">
-    <!-- Compact Single-Line Header + Inline Toolbar -->
+    <!-- Quiet Header + Compact Scale-Ready Toolbar -->
     <header class="top-band">
       <div class="title-row">
         <div>
-          <span class="platform-kicker">{{ platformMeta.name }}</span>
+          <span class="trust-sub">
+            <ShieldCheck :size="13" />
+            <span>{{ platformMeta.name }} · 全テンプレート公式一次ドキュメント準拠</span>
+          </span>
           <h1 class="page-title">
             実践プロンプト集
             <span class="title-count">{{ filteredTemplates.length }} / {{ allTemplates.length }}</span>
@@ -167,10 +173,21 @@ const clearFilters = () => {
               v-model="workspace.searchQuery"
               type="search"
               class="ap-input search-input"
-              placeholder="検索（例: 敵対レビュー, /browser, SKILL.md）"
+              :placeholder="searchPlaceholder"
               @input="syncUrl"
             />
           </div>
+
+          <select
+            aria-label="フェーズ絞り込み"
+            class="ap-select compact-select"
+            :value="selectedPhase"
+            @change="onPhaseChange(($event.target as HTMLSelectElement).value)"
+          >
+            <option value="all">フェーズ: すべて</option>
+            <option value="0→1">0→1 新規立ち上げ</option>
+            <option value="1→N">1→N 既存育成</option>
+          </select>
 
           <select
             aria-label="出力種別フィルタ"
@@ -183,16 +200,26 @@ const clearFilters = () => {
             <option value="asset">.md 設定資産</option>
           </select>
 
-          <select
-            aria-label="根拠区分フィルタ"
-            class="ap-select compact-select"
-            :value="workspace.selectedProvenance"
-            @change="onProvenanceChange(($event.target as HTMLSelectElement).value)"
-          >
-            <option value="all">根拠: すべて</option>
-            <option value="official">Official Verified</option>
-            <option value="popular-with-official-principles">Popular × Official</option>
-          </select>
+          <div class="view-toggle" role="group" aria-label="表示切替">
+            <button
+              id="catalog-view-grid"
+              type="button"
+              :class="['view-btn', { 'view-btn-active': viewMode === 'grid' }]"
+              aria-label="カード表示"
+              @click="viewMode = 'grid'"
+            >
+              <LayoutGrid :size="14" />
+            </button>
+            <button
+              id="catalog-view-list"
+              type="button"
+              :class="['view-btn', { 'view-btn-active': viewMode === 'list' }]"
+              aria-label="コンパクトリスト表示"
+              @click="viewMode = 'list'"
+            >
+              <List :size="14" />
+            </button>
+          </div>
 
           <button
             v-if="hasActiveFilters"
@@ -201,12 +228,11 @@ const clearFilters = () => {
             @click="clearFilters"
           >
             <RotateCcw :size="13" />
-            <span>リセット</span>
           </button>
         </div>
       </div>
 
-      <!-- Clean Single Category Bar -->
+      <!-- Clean Wrapping Category Bar (No Awkward Mid-Word Clipping) -->
       <div class="category-strip" role="tablist" aria-label="カテゴリ">
         <button
           type="button"
@@ -227,35 +253,74 @@ const clearFilters = () => {
       </div>
     </header>
 
-    <!-- Calm, Scannable Card Grid (immediately visible above the fold) -->
-    <section v-if="filteredTemplates.length" class="card-grid">
+    <!-- Grid View: Strictly 4 Visual Elements per Card (No Green Badge Inflation) -->
+    <section v-if="filteredTemplates.length && viewMode === 'grid'" class="card-grid">
       <article v-for="tpl in filteredTemplates" :key="tpl.id" class="prompt-card surface-card">
-        <div class="card-top-meta">
-          <span class="card-category">{{ getCategoryLabel(tpl.categoryId) }}</span>
-          <ProvenanceBadge :provenance="tpl.provenance" />
+        <!-- Element 1: Title (+ exception-only Popular pill) -->
+        <div class="card-title-row">
+          <h2 class="card-title">
+            <router-link :to="`/${platform}/prompts/${tpl.id}`" class="card-title-link">
+              {{ tpl.shortTitle }}
+            </router-link>
+          </h2>
+          <span
+            v-if="tpl.provenance === 'popular-with-official-principles'"
+            class="popular-tag"
+            title="人気実践パターン × 公式原則"
+          >
+            <Sparkles :size="11" />
+            <span>Popular</span>
+          </span>
         </div>
 
-        <h2 class="card-title">
-          <router-link :to="`/${platform}/prompts/${tpl.id}`" class="card-title-link">
-            {{ tpl.shortTitle }}
-          </router-link>
-        </h2>
-
+        <!-- Element 2: Concise 2-Line Summary -->
         <p class="card-summary">{{ tpl.summary }}</p>
 
-        <div class="card-key-row">
-          <span v-if="getPrimaryTechBadge(tpl)" class="ap-badge ap-badge-accent ap-badge-mono">
+        <!-- Element 3 & 4: Single Primary Chip + Clean Action Bar -->
+        <div class="card-footer">
+          <span v-if="getPrimaryTechBadge(tpl)" class="key-chip">
             {{ getPrimaryTechBadge(tpl) }}
           </span>
-          <router-link
-            v-if="getCounterpartTemplate(tpl)"
-            :to="`/${tpl.counterpartId!.platform}/prompts/${tpl.counterpartId!.id}`"
-            class="peer-chip"
-            :title="`${tpl.counterpartId!.platform === 'agy' ? 'AGY版' : 'Claude版'}と比較`"
-          >
-            <GitCompareArrows :size="12" />
-            <span>{{ tpl.counterpartId!.platform === 'agy' ? 'AGY版あり' : 'Claude版あり' }}</span>
-          </router-link>
+          <div class="card-actions">
+            <CopyButton
+              :text="getDefaultRenderedText(tpl)"
+              label="即コピー"
+              copied-label="済"
+              variant="secondary"
+              size="sm"
+            />
+            <router-link
+              :id="`open-builder-${tpl.id}`"
+              :to="`/${platform}/prompts/${tpl.id}`"
+              class="ap-btn ap-btn-primary ap-btn-sm"
+            >
+              <span>編集</span>
+              <ArrowRight :size="13" />
+            </router-link>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Compact List View (Effortless Browsing at 30-60+ Templates) -->
+    <section v-else-if="filteredTemplates.length && viewMode === 'list'" class="list-wrap surface-card">
+      <article v-for="tpl in filteredTemplates" :key="`list-${tpl.id}`" class="list-row">
+        <div class="list-main">
+          <div class="list-title-row">
+            <router-link :to="`/${platform}/prompts/${tpl.id}`" class="list-title">
+              {{ tpl.shortTitle }}
+            </router-link>
+            <span v-if="getPrimaryTechBadge(tpl)" class="key-chip">
+              {{ getPrimaryTechBadge(tpl) }}
+            </span>
+            <span
+              v-if="tpl.provenance === 'popular-with-official-principles'"
+              class="popular-tag"
+            >
+              Popular
+            </span>
+          </div>
+          <p class="list-summary">{{ tpl.summary }}</p>
         </div>
 
         <div class="card-actions">
@@ -267,11 +332,10 @@ const clearFilters = () => {
             size="sm"
           />
           <router-link
-            :id="`open-builder-${tpl.id}`"
             :to="`/${platform}/prompts/${tpl.id}`"
             class="ap-btn ap-btn-primary ap-btn-sm"
           >
-            <span>編集して使う</span>
+            <span>編集</span>
             <ArrowRight :size="13" />
           </router-link>
         </div>
@@ -291,13 +355,13 @@ const clearFilters = () => {
 .catalog-page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
 }
 
 .top-band {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .title-row {
@@ -308,24 +372,26 @@ const clearFilters = () => {
   flex-wrap: wrap;
 }
 
-.platform-kicker {
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--accent-text);
-  display: block;
+.trust-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--success);
   margin-bottom: 2px;
 }
 
 .page-title {
-  font-size: clamp(1.4rem, 2.4vw, 1.8rem);
+  font-size: clamp(1.35rem, 2.3vw, 1.7rem);
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: 9px;
 }
 
 .title-count {
   font-family: var(--font-mono);
-  font-size: 0.86rem;
+  font-size: 0.84rem;
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -333,13 +399,13 @@ const clearFilters = () => {
 .toolbar-controls {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   flex-wrap: wrap;
 }
 
 .search-wrap {
   position: relative;
-  width: 260px;
+  width: 280px;
 }
 
 .search-icon {
@@ -353,35 +419,54 @@ const clearFilters = () => {
 
 .search-input {
   padding: 7px 11px 7px 34px;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
 }
 
 .compact-select {
   width: auto;
   padding: 7px 10px;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
+}
+
+.view-toggle {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.view-btn {
+  border: none;
+  background: transparent;
+  padding: 5px 7px;
+  border-radius: 5px;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: inline-flex;
+}
+
+.view-btn-active {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-xs);
 }
 
 .category-strip {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
   border-bottom: 1px solid var(--border-subtle);
   padding-bottom: 10px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.category-strip::-webkit-scrollbar {
-  display: none;
 }
 
 .cat-tab {
   border: 1px solid transparent;
   background: transparent;
-  padding: 6px 12px;
+  padding: 5px 11px;
   border-radius: var(--radius-full);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 600;
   color: var(--text-secondary);
   cursor: pointer;
@@ -404,6 +489,7 @@ const clearFilters = () => {
   color: var(--text-inverse);
 }
 
+/* Calm 4-Element Cards */
 .card-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -411,7 +497,7 @@ const clearFilters = () => {
 }
 
 .prompt-card {
-  padding: 18px;
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -425,23 +511,16 @@ const clearFilters = () => {
   box-shadow: var(--shadow-md);
 }
 
-.card-top-meta {
+.card-title-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
-  flex-wrap: wrap;
-}
-
-.card-category {
-  font-size: 0.74rem;
-  font-weight: 700;
-  color: var(--text-muted);
 }
 
 .card-title {
-  font-size: 1.02rem;
-  line-height: 1.35;
+  font-size: 0.98rem;
+  line-height: 1.38;
 }
 
 .card-title-link:hover {
@@ -449,46 +528,113 @@ const clearFilters = () => {
   text-decoration: underline;
 }
 
+.popular-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: var(--radius-full);
+  background: var(--info-soft);
+  border: 1px solid var(--info-border);
+  color: var(--info);
+  font-size: 0.7rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
 .card-summary {
-  font-size: 0.83rem;
+  font-size: 0.82rem;
   color: var(--text-secondary);
-  line-height: 1.58;
+  line-height: 1.55;
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
   flex: 1;
 }
 
-.card-key-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.peer-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.74rem;
-  font-weight: 600;
-  color: var(--text-muted);
-}
-
-.peer-chip:hover {
-  color: var(--accent-text);
-  text-decoration: underline;
-}
-
-.card-actions {
+.card-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   padding-top: 10px;
   border-top: 1px solid var(--border-subtle);
+}
+
+.key-chip {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  padding: 3px 8px;
+  border-radius: var(--radius-xs);
+  max-width: 145px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Compact List Mode */
+.list-wrap {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.list-row:last-child {
+  border-bottom: none;
+}
+
+.list-main {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.list-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.list-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.list-title:hover {
+  color: var(--accent-text);
+  text-decoration: underline;
+}
+
+.list-summary {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .empty-state {
@@ -522,6 +668,15 @@ const clearFilters = () => {
 
   .card-grid {
     grid-template-columns: 1fr;
+  }
+
+  .list-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .list-summary {
+    white-space: normal;
   }
 }
 </style>
