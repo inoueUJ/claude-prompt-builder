@@ -51,4 +51,17 @@ describe('Prompt Strategy Renderers', () => {
     expect(out.primary).toContain('name: release-readiness-check')
     expect(out.primary).toContain("Don't use for")
   })
+
+  it('supports both root AGENTS.md (no frontmatter) and modular .agents/rules/ in agy-rules-setup', () => {
+    const tpl = getTemplateById('agy', 'agy-rules-setup')!
+    const rootOut = renderPrompt(tpl, tpl.presets[0].values)
+    expect(rootOut.targetFilePath).toBe('AGENTS.md')
+    expect(rootOut.primary.startsWith('---')).toBe(false)
+    expect(rootOut.primary).toContain('# Workspace Rules (AGENTS.md)')
+
+    const modularOut = renderPrompt(tpl, tpl.presets[1].values)
+    expect(modularOut.targetFilePath).toBe('.agents/rules/vue-frontend.md')
+    expect(modularOut.primary.startsWith('---')).toBe(true)
+    expect(modularOut.primary).toContain('trigger: glob')
+  })
 })

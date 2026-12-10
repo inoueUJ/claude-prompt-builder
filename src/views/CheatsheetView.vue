@@ -31,10 +31,23 @@ const activeTab = ref<SheetTab>('commands')
 const query = ref('')
 const selectedStage = ref<CommandLifecycleStage | 'all'>('all')
 
-watch(platform, () => {
-  query.value = ''
-  selectedStage.value = 'all'
-})
+watch(
+  () => [route.params.platform, route.query.tab, route.query.q],
+  ([, qTab, qSearch]) => {
+    if (qTab === 'commands' || qTab === 'files' || qTab === 'decisions' || qTab === 'deprecations') {
+      activeTab.value = qTab
+    }
+    query.value = typeof qSearch === 'string' ? qSearch : ''
+    selectedStage.value = 'all'
+  },
+  { immediate: true },
+)
+
+const searchPlaceholder = computed(() =>
+  platform.value === 'claude'
+    ? '検索（例: /init, /plan, CLAUDE.md, hooks）'
+    : '検索（例: /browser, /grill-me, AGENTS.md, SKILL.md）',
+)
 
 const stageLabels: Record<CommandLifecycleStage | 'all', string> = {
   all: 'すべて',
@@ -81,7 +94,7 @@ const folderTreePreview = computed(() => {
     └── settings.json             # Hooks / permissions.deny（例外ゼロの決定論強制）`
   }
   return `your-project/
-├── AGENTS.md (or GEMINI.md)      # 常時有効のプロジェクト全体ルール
+├── AGENTS.md (or GEMINI.md)      # 常時有効のプロジェクト全体ルール（frontmatter不要）
 └── .agents/
     ├── rules/*.md                # trigger: always_on / glob / model_decision / manual
     ├── skills/<name>/SKILL.md    # 再利用手順（500行未満・Negative triggers推奨）
@@ -92,7 +105,6 @@ const folderTreePreview = computed(() => {
 
 <template>
   <div class="cheatsheet-page page-shell">
-    <!-- Compact Header + Tabs -->
     <header class="top-band">
       <div class="title-row">
         <div>
@@ -107,12 +119,11 @@ const folderTreePreview = computed(() => {
             v-model="query"
             type="search"
             class="ap-input search-input"
-            placeholder="キーワード検索（例: /init, /browser, SKILL.md）"
+            :placeholder="searchPlaceholder"
           />
         </div>
       </div>
 
-      <!-- 4 Clean Section Tabs -->
       <div class="sheet-tabs" role="tablist" aria-label="早見表カテゴリ">
         <button
           id="tab-cheatsheet-commands"
@@ -122,7 +133,7 @@ const folderTreePreview = computed(() => {
           :class="['sheet-tab', { 'sheet-tab-active': activeTab === 'commands' }]"
           @click="activeTab = 'commands'"
         >
-          <Terminal :size="15" />
+          <Terminal :size="14" />
           <span>コマンド一覧</span>
           <span class="tab-count">{{ filteredCommands.length }}</span>
         </button>
@@ -135,8 +146,8 @@ const folderTreePreview = computed(() => {
           :class="['sheet-tab', { 'sheet-tab-active': activeTab === 'files' }]"
           @click="activeTab = 'files'"
         >
-          <FolderTree :size="15" />
-          <span>.md ファイル配置図</span>
+          <FolderTree :size="14" />
+          <span>.md 配置図</span>
           <span class="tab-count">{{ filteredFiles.length }}</span>
         </button>
 
@@ -148,8 +159,8 @@ const folderTreePreview = computed(() => {
           :class="['sheet-tab', { 'sheet-tab-active': activeTab === 'decisions' }]"
           @click="activeTab = 'decisions'"
         >
-          <Compass :size="15" />
-          <span>状況別「どれを使う？」</span>
+          <Compass :size="14" />
+          <span>どれを使う？</span>
           <span class="tab-count">{{ cheatsheet.decisions.length }}</span>
         </button>
 
@@ -161,14 +172,14 @@ const folderTreePreview = computed(() => {
           :class="['sheet-tab', { 'sheet-tab-active': activeTab === 'deprecations' }]"
           @click="activeTab = 'deprecations'"
         >
-          <AlertTriangle :size="15" />
-          <span>廃止・移行注意</span>
+          <AlertTriangle :size="14" />
+          <span>廃止・注意</span>
           <span class="tab-count tab-count-warn">{{ cheatsheet.deprecations.length }}</span>
         </button>
       </div>
     </header>
 
-    <!-- Tab 1: Commands -->
+    <!-- Tab 1: Scannable 1-Command-Per-Row List -->
     <section v-if="activeTab === 'commands'" class="tab-panel">
       <div class="stage-strip" role="group" aria-label="フェーズ絞り込み">
         <button
@@ -182,52 +193,57 @@ const folderTreePreview = computed(() => {
         </button>
       </div>
 
-      <div class="cmd-grid">
-        <article v-for="cmd in filteredCommands" :key="cmd.id" class="cmd-card surface-card">
-          <div class="cmd-card-top">
-            <code class="cmd-title">{{ cmd.command }}</code>
+      <div class="cmd-list surface-card">
+        <article v-for="cmd in filteredCommands" :key="cmd.id" class="cmd-row">
+          <div class="cmd-col-left">
+            <code class="cmd-pill">{{ cmd.command }}</code>
             <CopyButton
-              :text="cmd.command.split(' ・ ')[0].trim()"
+              :text="cmd.command"
               label="コピー"
               copied-label="済"
               variant="secondary"
               size="sm"
             />
           </div>
-          <div class="cmd-when">
-            <span class="ap-badge ap-badge-accent">{{ stageLabels[cmd.stage] }}</span>
-            <span>{{ cmd.whenToUse }}</span>
+
+          <div class="cmd-col-main">
+            <div class="cmd-when-row">
+              <span class="stage-tag">{{ stageLabels[cmd.stage] }}</span>
+              <span class="cmd-when">{{ cmd.whenToUse }}</span>
+            </div>
+            <p class="cmd-effect">{{ cmd.effect }}</p>
+            <p v-if="cmd.note" class="cmd-note">{{ cmd.note }}</p>
           </div>
-          <p class="cmd-effect">{{ cmd.effect }}</p>
-          <p v-if="cmd.note" class="cmd-note">{{ cmd.note }}</p>
-          <div class="cmd-foot">
-            <a
-              :href="cmd.citation.url"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="cite-link"
-            >
-              <span>§ {{ cmd.citation.section }} ({{ cmd.citation.verifiedAt }})</span>
-              <ExternalLink :size="11" />
-            </a>
+
+          <div class="cmd-col-right">
             <router-link
               v-if="cmd.relatedPromptId"
               :to="`/${platform}/prompts/${cmd.relatedPromptId}`"
               class="prompt-link"
             >
-              <span>関連プロンプト</span>
+              <span>プロンプト</span>
               <ArrowRight :size="12" />
             </router-link>
+            <a
+              :href="cmd.citation.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="cite-link"
+              :title="`${cmd.citation.title} — § ${cmd.citation.section}`"
+            >
+              <span>{{ cmd.citation.title }}</span>
+              <ExternalLink :size="11" />
+            </a>
           </div>
         </article>
 
-        <div v-if="filteredCommands.length === 0" class="empty-box surface-card">
+        <div v-if="filteredCommands.length === 0" class="empty-box">
           条件に一致するコマンドがありません。
         </div>
       </div>
     </section>
 
-    <!-- Tab 2: Config Files + Visual Directory Tree -->
+    <!-- Tab 2: Config Files + Visual Folder Tree -->
     <section v-else-if="activeTab === 'files'" class="tab-panel">
       <div class="tree-card">
         <div class="tree-head">
@@ -250,14 +266,14 @@ const folderTreePreview = computed(() => {
               <strong>目安/上限:</strong> {{ file.sizeOrLimit }}
             </span>
           </div>
-          <div class="cmd-foot">
+          <div class="card-foot">
             <a
               :href="file.citation.url"
               target="_blank"
               rel="noopener noreferrer"
               class="cite-link"
             >
-              <span>§ {{ file.citation.section }} ({{ file.citation.verifiedAt }})</span>
+              <span>{{ file.citation.title }} › {{ file.citation.section }}</span>
               <ExternalLink :size="11" />
             </a>
             <router-link
@@ -265,7 +281,7 @@ const folderTreePreview = computed(() => {
               :to="`/${platform}/prompts/${file.relatedPromptId}`"
               class="prompt-link"
             >
-              <span>作成テンプレートを開く</span>
+              <span>テンプレートを開く</span>
               <ArrowRight :size="12" />
             </router-link>
           </div>
@@ -273,21 +289,21 @@ const folderTreePreview = computed(() => {
       </div>
     </section>
 
-    <!-- Tab 3: Decision Matrix -->
+    <!-- Tab 3: Decision Guide -->
     <section v-else-if="activeTab === 'decisions'" class="tab-panel">
       <div class="decision-grid">
         <article v-for="row in cheatsheet.decisions" :key="row.id" class="decision-card surface-card">
           <div class="decision-q">Q. {{ row.situation }}</div>
           <div class="decision-a">{{ row.recommendedAction }}</div>
           <p class="decision-why">{{ row.why }}</p>
-          <div class="cmd-foot">
+          <div class="card-foot">
             <a
               :href="row.citation.url"
               target="_blank"
               rel="noopener noreferrer"
               class="cite-link"
             >
-              <span>§ {{ row.citation.section }} ({{ row.citation.verifiedAt }})</span>
+              <span>{{ row.citation.title }}</span>
               <ExternalLink :size="11" />
             </a>
             <router-link
@@ -319,7 +335,7 @@ const folderTreePreview = computed(() => {
             rel="noopener noreferrer"
             class="cite-link"
           >
-            <span>{{ dep.citation.title }} — § {{ dep.citation.section }} ({{ dep.citation.verifiedAt }})</span>
+            <span>{{ dep.citation.title }} › {{ dep.citation.section }} ({{ dep.citation.verifiedAt }})</span>
             <ExternalLink :size="12" />
           </a>
         </article>
@@ -332,43 +348,42 @@ const folderTreePreview = computed(() => {
 .cheatsheet-page {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
 }
 
 .top-band {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 .title-row {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 16px;
+  gap: 14px;
   flex-wrap: wrap;
 }
 
 .platform-kicker {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 700;
   color: var(--accent-text);
   display: block;
-  margin-bottom: 2px;
 }
 
 .page-title {
-  font-size: clamp(1.4rem, 2.4vw, 1.8rem);
+  font-size: clamp(1.35rem, 2.3vw, 1.75rem);
 }
 
 .search-wrap {
   position: relative;
-  width: min(360px, 100%);
+  width: min(350px, 100%);
 }
 
 .search-icon {
   position: absolute;
-  left: 12px;
+  left: 11px;
   top: 50%;
   transform: translateY(-50%);
   color: var(--text-muted);
@@ -376,10 +391,8 @@ const folderTreePreview = computed(() => {
 }
 
 .search-input {
-  padding-left: 36px;
-  padding-top: 8px;
-  padding-bottom: 8px;
-  font-size: 0.85rem;
+  padding: 7px 11px 7px 34px;
+  font-size: 0.84rem;
 }
 
 .sheet-tabs {
@@ -393,12 +406,12 @@ const folderTreePreview = computed(() => {
 .sheet-tab {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 8px 14px;
+  gap: 6px;
+  padding: 7px 13px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-subtle);
   background: var(--bg-surface);
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 600;
   color: var(--text-secondary);
   cursor: pointer;
@@ -424,7 +437,7 @@ const folderTreePreview = computed(() => {
 
 .tab-count {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.71rem;
   padding: 1px 6px;
   border-radius: var(--radius-full);
   background: rgba(0, 0, 0, 0.08);
@@ -447,7 +460,7 @@ const folderTreePreview = computed(() => {
 .tab-panel {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .stage-strip {
@@ -456,36 +469,36 @@ const folderTreePreview = computed(() => {
   gap: 6px;
 }
 
-.cmd-grid,
-.file-grid,
-.decision-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.cmd-card,
-.file-card,
-.decision-card {
-  padding: 18px;
+/* Crisp 1-Command-Per-Row List */
+.cmd-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  overflow: hidden;
 }
 
-.cmd-card-top,
-.file-top {
+.cmd-row {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr) 190px;
+  gap: 16px;
+  align-items: start;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.cmd-row:last-child {
+  border-bottom: none;
+}
+
+.cmd-col-left {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 8px;
 }
 
-.cmd-title,
-.file-path {
+.cmd-pill {
   font-family: var(--font-mono);
-  font-size: 0.9rem;
+  font-size: 0.84rem;
   font-weight: 700;
   color: var(--text-primary);
   padding: 3px 8px;
@@ -494,38 +507,114 @@ const folderTreePreview = computed(() => {
   border: 1px solid var(--border-subtle);
 }
 
-.cmd-when {
+.cmd-col-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cmd-when-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   flex-wrap: wrap;
-  font-size: 0.84rem;
+}
+
+.stage-tag {
+  font-size: 0.69rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: var(--radius-full);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.cmd-when {
+  font-size: 0.85rem;
   font-weight: 600;
   color: var(--text-primary);
 }
 
-.cmd-effect,
-.file-role,
-.decision-why {
-  font-size: 0.84rem;
+.cmd-effect {
+  font-size: 0.81rem;
   color: var(--text-secondary);
-  line-height: 1.6;
-  flex: 1;
 }
 
 .cmd-note {
-  font-size: 0.79rem;
+  font-size: 0.76rem;
   color: var(--text-muted);
-  padding: 7px 10px;
-  background: var(--bg-page);
-  border-radius: var(--radius-xs);
 }
 
-.cmd-foot {
+.cmd-col-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  text-align: right;
+}
+
+.file-grid,
+.decision-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.file-card,
+.decision-card {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.file-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.file-path {
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  padding: 3px 8px;
+  border-radius: var(--radius-xs);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+.file-role,
+.decision-why {
+  font-size: 0.83rem;
+  color: var(--text-secondary);
+  line-height: 1.58;
+  flex: 1;
+}
+
+.file-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  padding: 8px 10px;
+  background: var(--bg-page);
+  border-radius: var(--radius-sm);
+}
+
+.file-limit {
+  color: var(--warning);
+}
+
+.card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   padding-top: 8px;
   border-top: 1px solid var(--border-subtle);
   flex-wrap: wrap;
@@ -535,8 +624,7 @@ const folderTreePreview = computed(() => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-family: var(--font-mono);
-  font-size: 0.73rem;
+  font-size: 0.74rem;
   color: var(--text-muted);
 }
 
@@ -549,7 +637,7 @@ const folderTreePreview = computed(() => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.79rem;
+  font-size: 0.78rem;
   font-weight: 700;
   color: var(--accent-text);
 }
@@ -562,51 +650,36 @@ const folderTreePreview = computed(() => {
   background: var(--bg-code);
   color: var(--text-code);
   border-radius: var(--radius-lg);
-  padding: 16px 20px;
+  padding: 15px 18px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .tree-head {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 600;
   color: #9ba5b5;
 }
 
 .tree-pre {
   margin: 0;
-  font-size: 0.82rem;
-  line-height: 1.65;
+  font-size: 0.81rem;
+  line-height: 1.62;
   overflow-x: auto;
 }
 
-.file-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-  padding: 8px 10px;
-  background: var(--bg-page);
-  border-radius: var(--radius-sm);
-}
-
-.file-limit {
-  color: var(--warning);
-}
-
 .decision-q {
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 700;
   color: var(--accent-text);
 }
 
 .decision-a {
-  font-size: 0.96rem;
+  font-size: 0.94rem;
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -618,7 +691,7 @@ const folderTreePreview = computed(() => {
 }
 
 .dep-card {
-  padding: 18px 20px;
+  padding: 16px 18px;
   border-radius: var(--radius-md);
   background: var(--warning-soft);
   border: 1px solid var(--warning-border);
@@ -635,7 +708,7 @@ const folderTreePreview = computed(() => {
 }
 
 .dep-head h2 {
-  font-size: 0.98rem;
+  font-size: 0.96rem;
 }
 
 .dep-icon {
@@ -643,19 +716,29 @@ const folderTreePreview = computed(() => {
 }
 
 .dep-replace {
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   color: var(--text-primary);
 }
 
 .empty-box {
-  grid-column: 1 / -1;
-  padding: 32px;
+  padding: 28px;
   text-align: center;
   color: var(--text-muted);
 }
 
-@media (max-width: 768px) {
-  .cmd-grid,
+@media (max-width: 900px) {
+  .cmd-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .cmd-col-right {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+  }
+
   .file-grid,
   .decision-grid {
     grid-template-columns: 1fr;

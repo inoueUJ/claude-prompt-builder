@@ -20,10 +20,15 @@ jobs:
           node-version: 22
       - name: Run Official Docs Watch
         id: watch
-        continue-on-error: true
         run: |
+          set +e
           node scripts/docs-watch.mjs --check --report-md docs-watch-report.md
-          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+          code=$?
+          set -e
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          if [ "$code" -ne 0 ] && [ "$code" -ne 2 ]; then
+            exit "$code"
+          fi
       - name: Create issue when docs changed or broke
         if: steps.watch.outputs.exit_code == '2'
         env:
