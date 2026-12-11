@@ -57,7 +57,7 @@ const allItems: PaletteItem[] = (() => {
         title: `[${phaseLabel} STEP ${step.order}] ${step.title}`,
         subtitle: step.summary,
         to: `/${platform}/playbook?phase=${step.phase}&step=${step.order}`,
-        searchText: `${platform} ${phaseLabel} ${step.title} ${step.summary} ${(step.commands ?? []).join(' ')} ${(step.artifacts ?? []).join(' ')}`.toLowerCase(),
+        searchText: `${platform} ${phaseLabel} ${step.title} ${step.summary} ${(step.commands ?? []).map((c) => `${c.command} ${c.when}`).join(' ')} ${(step.artifacts ?? []).join(' ')}`.toLowerCase(),
       })
     }
 

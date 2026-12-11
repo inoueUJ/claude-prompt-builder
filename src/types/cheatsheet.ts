@@ -8,10 +8,16 @@ export type CommandLifecycleStage =
   | 'verify'
   | 'session'
 
+export type CommandFrequency = 'core' | 'situational' | 'emergency'
+
+export type AssetAdoptionTiming = 'start-here' | 'grow-later' | 'strict-only'
+
 export interface CommandEntry {
   id: string
   command: string
   stage: CommandLifecycleStage
+  /** 使用頻度・優先度（基本／必要時のみ／脱線時） */
+  frequency: CommandFrequency
   whenToUse: string
   effect: string
   note?: string
@@ -23,6 +29,8 @@ export interface AssetFileEntry {
   id: string
   path: string
   scope: 'Workspace (チーム共有)' | 'Global (個人設定)' | 'Workspace / Global'
+  /** 導入タイミング（最初はこの1つだけ／規模が育ったら／例外ゼロ規約が出たら） */
+  adoptionTiming: AssetAdoptionTiming
   role: string
   activationRule: string
   sizeOrLimit?: string
