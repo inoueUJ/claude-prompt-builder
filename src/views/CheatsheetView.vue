@@ -82,6 +82,17 @@ const filteredFiles = computed(() => {
   )
 })
 
+const filteredDeprecations = computed(() => {
+  const q = query.value.trim().toLowerCase()
+  if (!q) return cheatsheet.value.deprecations
+  return cheatsheet.value.deprecations.filter(
+    (item) =>
+      item.deprecatedItem.toLowerCase().includes(q) ||
+      item.status.toLowerCase().includes(q) ||
+      item.replacement.toLowerCase().includes(q),
+  )
+})
+
 const folderTreePreview = computed(() => {
   if (platform.value === 'claude') {
     return `your-project/
@@ -94,7 +105,7 @@ const folderTreePreview = computed(() => {
     └── settings.json             # Hooks / permissions.deny（例外ゼロの決定論強制）`
   }
   return `your-project/
-├── AGENTS.md (or GEMINI.md)      # 常時有効のプロジェクト全体ルール（frontmatter不要）
+├── AGENTS.md (or GEMINI.md)      # 常時有効の全体ルール（公式上限24 KB・目安200行未満）
 └── .agents/
     ├── rules/*.md                # trigger: always_on / glob / model_decision / manual
     ├── skills/<name>/SKILL.md    # 再利用手順（500行未満・Negative triggers推奨）
@@ -173,8 +184,8 @@ const folderTreePreview = computed(() => {
           @click="activeTab = 'deprecations'"
         >
           <AlertTriangle :size="14" />
-          <span>廃止・注意</span>
-          <span class="tab-count tab-count-warn">{{ cheatsheet.deprecations.length }}</span>
+          <span>廃止・アンチパターン</span>
+          <span class="tab-count tab-count-warn">{{ filteredDeprecations.length }}</span>
         </button>
       </div>
     </header>
@@ -319,16 +330,19 @@ const folderTreePreview = computed(() => {
       </div>
     </section>
 
-    <!-- Tab 4: Deprecations -->
+    <!-- Tab 4: Deprecations & 2026 Harness Anti-Patterns -->
     <section v-else class="tab-panel">
       <div class="dep-list">
-        <article v-for="dep in cheatsheet.deprecations" :key="dep.id" class="dep-card">
+        <article v-for="dep in filteredDeprecations" :key="dep.id" class="dep-card">
           <div class="dep-head">
             <AlertTriangle :size="16" class="dep-icon" />
+            <span class="ap-badge">
+              {{ dep.kind === 'anti-pattern' ? '2026 アンチパターン' : '廃止・非推奨' }}
+            </span>
             <h2>{{ dep.deprecatedItem }}</h2>
             <span class="ap-badge ap-badge-warning">{{ dep.status }}</span>
           </div>
-          <p class="dep-replace"><strong>現在の推奨移行先：</strong>{{ dep.replacement }}</p>
+          <p class="dep-replace"><strong>現在の推奨代替：</strong>{{ dep.replacement }}</p>
           <a
             :href="dep.citation.url"
             target="_blank"
@@ -339,6 +353,9 @@ const folderTreePreview = computed(() => {
             <ExternalLink :size="12" />
           </a>
         </article>
+        <div v-if="filteredDeprecations.length === 0" class="empty-box surface-card">
+          条件に一致する項目がありません。
+        </div>
       </div>
     </section>
   </div>

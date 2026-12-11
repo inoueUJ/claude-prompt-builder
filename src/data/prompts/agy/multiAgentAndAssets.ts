@@ -9,18 +9,34 @@ export const agyMultiAgentAndAssetsTemplates: PromptTemplate[] = [
     title: '排他ファイル境界の並列開発・同時監査（/swarm）',
     shortTitle: '並列ワーカー開発・調査 (/swarm)',
     summary:
-      '共有ボード上で複数ワーカーを並列稼働させる /swarm の公式設計パターン。ファイル衝突を防ぐ排他境界＋独立 @verifier 検証を組み込む。',
+      '単一エージェントでは重い独立タスクを共有ボード上で並列稼働させる /swarm テンプレート。ファイル衝突を防ぐ排他境界＋独立 @verifier 検証を組み込む。',
     tags: ['/swarm', '並列', 'マルチエージェント', '1→N'],
     difficulty: 'advanced',
     artifactKind: 'prompt',
     provenance: 'official',
+    formatPolicy: 'flexible-md',
     renderer: 'agy-multi-agent',
     agyGuidance: {
       recommendedCommands: ['/swarm'],
       autoPrefixCommand: '/swarm',
       recommendedMode: 'Orchestrator',
-      artifactHint: '各ワーカーの担当ファイルを排他的に切り分けるのが衝突ゼロの鉄則です。',
+      artifactHint: 'Single Agent First：単一エージェント＋Skillsで済む作業には使わず、明確な並列性・排他境界がある場面に絞ります。',
     },
+    quickPrompt: `## Goal
+[並列で調査・実装したい全体目標を記載]
+
+## Workers & Exclusive File Ownership
+- \`worker-1\`: [担当ディレクトリ/調査テーマ1]
+- \`worker-2\`: [担当ディレクトリ/調査テーマ2]
+- \`integrator\`: 上記2名の結果を統合して最終提案を作成
+
+## Constraints
+- 各ワーカーは担当外のファイルを編集しないこと（排他境界を厳守）
+- すべての主張にファイル行番号または実確認済みURLを添え、未確認事項は「未確認」と明記すること
+
+## Independent Verification
+統合後に型チェック・テストまたは \`git status\` で衝突がないことを確認して報告してください。`,
+    quickPromptNote: '[] の担当境界を埋めて実行（真に並列な作業向け）',
     fields: [
       {
         key: 'goal',
@@ -64,8 +80,8 @@ export const agyMultiAgentAndAssetsTemplates: PromptTemplate[] = [
     presets: [
       {
         id: 'default',
-        label: '調査3担当＋設計統合1担当の並列リサーチ＆計画',
-        description: '衝突ゼロで並列調査→統合設計を回す /swarm テンプレート',
+        label: '調査3担当＋設計統合1担当の並列リサーチ記入例',
+        description: '衝突ゼロで並列調査→統合設計を回す /swarm 例',
         values: {
           goal: '現行リポジトリの多プラットフォーム拡張に向けて、コード監査・公式ドキュメント調査・アーキテクチャ設計を並列で実施し、実装計画書を策定してください。',
           workers:
@@ -78,6 +94,7 @@ export const agyMultiAgentAndAssetsTemplates: PromptTemplate[] = [
       },
     ],
     bestPracticeTips: [
+      'Single Agent First：単一エージェント＋Skills で十分解けるタスクにマルチエージェントを使うと重複調査でコスト増（Anthropic検証で+55%事例）になりやすいため、明確な排他並列性がある時だけ使います。',
       '編集を伴う /swarm では、先に共通の型定義（Contract）を確定してから、ディレクトリ単位で排他担当を割り当てると競合が起きません。',
     ],
     citations: [
@@ -109,12 +126,23 @@ export const agyMultiAgentAndAssetsTemplates: PromptTemplate[] = [
     difficulty: 'beginner',
     artifactKind: 'asset',
     provenance: 'official',
+    formatPolicy: 'fixed-md',
     renderer: 'agy-asset-md',
     counterpartId: { platform: 'claude', id: 'claude-md-setup' },
     agyGuidance: {
       targetFilePathTemplate: '.agents/rules/{{rule_name}}.md',
-      artifactHint: 'プロジェクト全体常設なら AGENTS.md（frontmatter不要）、条件付きなら .agents/rules/<name>.md に保存します。',
+      artifactHint: 'プロジェクト全体常設なら AGENTS.md（frontmatter不要・公式1ファイル上限24 KB）、条件付きなら .agents/rules/<name>.md に保存します。',
     },
+    quickPrompt: `このリポジトリの実態（package.json / テスト設定 / 既存規約）を読み取り、最小・高シグナルな AGENTS.md（ルート直下・frontmatter 不要）の草案を作成してください。
+
+## 含める内容
+- 開発・型チェック・単一テスト・ビルドの正確なコマンド
+- コードを読んだだけでは気づきにくい設計境界・禁止依存・検証ルール
+
+## 制約
+- リポジトリのディレクトリ一覧などコードから自明な概要説明は書かないこと（推論コスト増・肥大化防止）
+- 200行未満（公式1ファイル上限は 24 KB）に収め、特定領域だけの規約は \`.agents/rules/*.md\`（\`trigger: glob\`）への分離案として提示すること`,
+    quickPromptNote: 'そのまま貼付OK（リポ自動解析・最小要件に厳選）',
     fields: [
       {
         key: 'output_target',
@@ -189,8 +217,8 @@ export const agyMultiAgentAndAssetsTemplates: PromptTemplate[] = [
     presets: [
       {
         id: 'root-agents-md',
-        label: 'AGENTS.md（ルート常時有効）',
-        description: 'frontmatter 不要でリポジトリ全体に効く常設ルール',
+        label: 'AGENTS.md（ルート常時有効）の記入例',
+        description: 'frontmatter 不要でリポジトリ全体に効く常設ルール例',
         values: {
           output_target: 'agents_md',
           commands:
@@ -205,8 +233,8 @@ export const agyMultiAgentAndAssetsTemplates: PromptTemplate[] = [
       },
       {
         id: 'modular-glob-rule',
-        label: '.agents/rules/（glob 条件付き）',
-        description: '対象ファイル作業時だけ読み込まれるモジュラールール',
+        label: '.agents/rules/（glob 条件付き）の記入例',
+        description: '対象ファイル作業時だけ読み込まれるモジュラールール例',
         values: {
           output_target: 'modular_rule',
           rule_name: 'vue-frontend',
@@ -221,21 +249,21 @@ export const agyMultiAgentAndAssetsTemplates: PromptTemplate[] = [
       },
     ],
     bestPracticeTips: [
-      'プロジェクト全体の常設ルールはルート直下の AGENTS.md（frontmatter 不要）、特定領域だけのルールは .agents/rules/*.md（trigger: glob）に分けるとコンテキスト予算を節約できます。',
+      'AGY 公式の 1ファイル上限は 24 KB（共有予算 20,000 tokens）ですが、ETH Zurich 研究では過剰なリポ概要記述が推論コスト+20%超を招くと報告されているため、非標準の最小要件（200行未満目安）に絞るのが効果的です。',
     ],
     citations: [
       {
-        title: 'Prompting and instructions | Google Antigravity Docs',
-        url: 'https://antigravity.google/docs/learn/prompting/',
-        section: 'Layer your instructions / Rule activation modes',
-        claim: 'AGENTS.md / GEMINI.md（常時）と .agents/rules/*.md（4種 trigger）の公式仕様。',
+        title: 'Rules | Google Antigravity Docs',
+        url: 'https://antigravity.google/docs/rules/',
+        section: 'Size limits / Rule activation modes',
+        claim: '1ファイル上限 24 KB（超過分は自動切り詰め）、共有予算 20,000 tokens、4種 trigger を公式定義。',
         verifiedAt: VERIFIED_DATE,
       },
       {
-        title: 'Customization discovery | Google Antigravity Docs',
-        url: 'https://antigravity.google/docs/customization-discovery/',
-        section: 'Where Antigravity looks',
-        claim: 'Workspace（.agents/）と Personal（~/.gemini/config/）のルール探索範囲。',
+        title: 'Prompting and instructions | Google Antigravity Docs',
+        url: 'https://antigravity.google/docs/learn/prompting/',
+        section: 'Layer your instructions',
+        claim: 'AGENTS.md / GEMINI.md（常時）と .agents/rules/*.md（4種 trigger）の公式仕様。',
         verifiedAt: VERIFIED_DATE,
       },
     ],
@@ -252,12 +280,22 @@ export const agyMultiAgentAndAssetsTemplates: PromptTemplate[] = [
     difficulty: 'intermediate',
     artifactKind: 'asset',
     provenance: 'official',
+    formatPolicy: 'fixed-md',
     renderer: 'agy-asset-md',
     counterpartId: { platform: 'claude', id: 'claude-skill-authoring' },
     agyGuidance: {
       targetFilePathTemplate: '.agents/skills/{{skill_name}}/SKILL.md',
       artifactHint: '長文リファレンスは同フォルダ内の references/、実行スクリプトは scripts/ へ分離します。',
     },
+    quickPrompt: `直近の作業で繰り返した手順を \`.agents/skills/<skill-name>/SKILL.md\` として作成したいです。
+
+## 要件
+- frontmatter の \`name\` は 64文字以下の kebab-case、\`description\` は 1,024文字以下で三人称＋誤発火防止の Negative triggers（\`Don't use for ...\`）を必ず含める
+- 本文は 500行未満に抑え、判断分岐（Decision Tree）と完了検証だけを簡潔に記述する
+- 詳細仕様や長いスクリプトがあれば \`references/\`・\`scripts/\` へ分離する
+
+まずスキル名・発火条件・Negative triggers・保存先パスを提案してください。`,
+    quickPromptNote: 'そのまま貼付OK（直近手順を SKILL.md 化）',
     fields: [
       {
         key: 'skill_name',
@@ -306,8 +344,8 @@ export const agyMultiAgentAndAssetsTemplates: PromptTemplate[] = [
     presets: [
       {
         id: 'default',
-        label: 'リリース前品質ゲート実行スキル',
-        description: '型チェック→テスト→ビルド→/browser 確認を定型化する SKILL.md',
+        label: 'リリース前品質ゲート実行スキルの記入例',
+        description: '型チェック→テスト→ビルド→/browser 確認を定型化する SKILL.md 例',
         values: {
           skill_name: 'release-readiness-check',
           description:
@@ -343,6 +381,116 @@ export const agyMultiAgentAndAssetsTemplates: PromptTemplate[] = [
     ],
   },
   {
+    id: 'agy-harness-audit',
+    platform: 'agy',
+    categoryId: 'assets-learn',
+    title: 'Rules・Skills 棚卸し＆引き算監査（AGENTS.md / .agents/）',
+    shortTitle: 'Rules・Skills 引き算監査',
+    summary:
+      'AGENTS.md・.agents/rules/・.agents/skills/・hooks.json の肥大化・ルール衝突・旧 Workflows 残骸・過剰制約を読み取り専用で監査し、高シグナルに保つ 1→N テンプレート。',
+    tags: ['1→N', 'ハーネス設計', '棚卸し', 'アンチパターン', 'AGENTS.md', '人気'],
+    difficulty: 'intermediate',
+    artifactKind: 'prompt',
+    provenance: 'popular-with-official-principles',
+    provenanceNote:
+      'AGY 公式 Rules サイズ仕様（24 KB / 20,000 tokens）と ETH Zurich 研究・2026年ハーネスアンチパターン知見を棚卸し監査プロンプトとして統合。',
+    formatPolicy: 'flexible-md',
+    renderer: 'agy-agent-task',
+    counterpartId: { platform: 'claude', id: 'claude-harness-audit' },
+    agyGuidance: {
+      recommendedMode: 'Planning Mode',
+      artifactHint: '読み取り専用監査のためファイルを変更せず、削除・分離・Hooks移管案だけを受け取れます。',
+    },
+    quickPrompt: `## Goal
+このリポジトリの \`AGENTS.md\`・\`GEMINI.md\`・\`.agents/rules/\`・\`.agents/skills/\`・\`.agents/hooks.json\`（および旧 \`.agents/workflows/\` の有無）を読み取り専用で棚卸しし、削減・整理案を作成してください。
+
+## Scope & Audit Criteria
+1. コードから自明なリポ概要・古いコマンド/パス・24 KB（実務目安200行）に近い肥大化
+2. 複数ルールファイル間の衝突・重複、\`always_on\` から \`trigger: glob\` へ逃がすべき領域ルール
+3. Negative triggers が欠けている Skill、非推奨の旧 \`.agents/workflows/\` 残存
+4. 2026年ハーネスアンチパターン（過剰強調語・毎ステップ再確認の検証儀式・例外ゼロ規約の Rules 放置）
+
+## Constraints
+- 今回は監査のみ。リポジトリ内のファイルは一切編集しないこと（without editing any files）
+
+## Verification
+各ファイルの実測サイズ（行数・bytes）と削除候補・glob分離候補・hooks.json 移管候補を \`file:line\` 付きで一覧化してください。`,
+    quickPromptNote: '編集不要・そのまま貼付OK（リポ自動棚卸し）',
+    fields: [
+      {
+        key: 'goal',
+        label: 'Goal（棚卸し・削減したい課題）',
+        type: 'textarea',
+        group: '監査目的',
+        required: true,
+        outputHeading: 'Goal',
+        qualityRole: 'goal',
+      },
+      {
+        key: 'scope',
+        label: 'Scope（対象の Rules / Skills / Hooks パス）',
+        type: 'textarea',
+        group: '監査対象',
+        required: true,
+        outputHeading: 'Scope & Target Assets',
+        qualityRole: 'scope',
+      },
+      {
+        key: 'constraints',
+        label: 'Constraints（編集禁止・削減基準）',
+        type: 'textarea',
+        group: '制約',
+        required: true,
+        outputHeading: 'Constraints',
+        qualityRole: 'negative_constraints',
+      },
+      {
+        key: 'verification',
+        label: 'Verification（実測サイズと前後比較の検証計画）',
+        type: 'textarea',
+        group: '検証基準',
+        required: true,
+        outputHeading: 'Verification',
+        qualityRole: 'verification',
+      },
+    ],
+    presets: [
+      {
+        id: 'default',
+        label: '肥大化した AGENTS.md / .agents/ の定期引き算監査記入例',
+        description: 'ルール衝突・自明情報・旧 Workflows・Hooks移管候補を一括診断する例',
+        values: {
+          goal: '運用で継ぎ足してきた AGENTS.md と .agents/ 配下のルール・スキルを棚卸しし、コンテキスト肥大化やルール衝突を引き起こしている記述を引き算で整理する計画を作ってください。',
+          scope:
+            '- `AGENTS.md`, `GEMINI.md`, `.agents/rules/*.md`, `.agents/skills/*/SKILL.md`, `.agents/hooks.json`\n- 非推奨の `.agents/workflows/` が残っていないかも併せて確認',
+          constraints:
+            '- 今回は読み取り専用監査のみ。ファイルは一切編集しないこと（without editing any files）。\n- 「コードを見れば分かるリポ概要」「1回限りの一時的メモ」「複数ファイル間の矛盾」を削除・統合候補として明示すること。',
+          verification:
+            '1. 各ルールファイルの行数と UTF-8 bytes（公式1ファイル上限 24 KB に対する比率）を計測して表にする。\n2. 削除候補・`trigger: glob` 分離候補・`.agents/hooks.json` 移管候補を `file:line` と根拠付きで報告する。\n3. 整理前後で代表タスクの品質とターン数を比較する確認手順を添える。',
+        },
+      },
+    ],
+    bestPracticeTips: [
+      '`/learn` でルールを増やすだけでなく、モデル更新や月次のタイミングで「引き算監査」を回すとルール衝突と文脈汚染を防げます。',
+    ],
+    citations: [
+      {
+        title: 'Rules | Google Antigravity Docs',
+        url: 'https://antigravity.google/docs/rules/',
+        section: 'Size limits / Rule activation modes',
+        claim: '1ファイル上限 24 KB・共有予算 20,000 tokens・4種 trigger によるコンテキスト制御。',
+        verifiedAt: VERIFIED_DATE,
+      },
+      {
+        title: 'Evaluating AGENTS.md (ETH Zurich, arXiv:2602.11988)',
+        url: 'https://arxiv.org/abs/2602.11988',
+        section: 'Abstract / Findings',
+        claim: '過剰なコンテキストファイルは推論コスト+20%超、LLM自動生成は成功率-3%低下。非標準の最小要件に絞るべきと報告。',
+        verifiedAt: VERIFIED_DATE,
+      },
+    ],
+  },
+  {
     id: 'agy-learn-capture',
     platform: 'agy',
     categoryId: 'assets-learn',
@@ -354,6 +502,7 @@ export const agyMultiAgentAndAssetsTemplates: PromptTemplate[] = [
     difficulty: 'beginner',
     artifactKind: 'prompt',
     provenance: 'official',
+    formatPolicy: 'flexible-md',
     renderer: 'agy-agent-task',
     agyGuidance: {
       recommendedCommands: ['/learn'],
@@ -361,6 +510,17 @@ export const agyMultiAgentAndAssetsTemplates: PromptTemplate[] = [
       recommendedMode: 'Planning Mode',
       artifactHint: '生成された learning_proposal.md をレビューしてから承認・保存します。',
     },
+    quickPrompt: `## Goal
+直近のセッションで私が軌道修正した点・ビルドやテストで詰まった罠・今後も繰り返す手順を振り返り、\`learning_proposal.md\` として整理してください。
+
+## Target Scope
+- チーム共通のリポ固有規約 → \`AGENTS.md\` または \`.agents/rules/*.md\`（領域限定は \`trigger: glob\`）
+- 再利用する複数ステップ手順 → \`.agents/skills/<name>/SKILL.md\`（Negative triggers 必須）
+
+## Constraints
+- 1回限りの事情やコードを読めば自明な一般論は提案に含めないこと
+- 既存ルールと重複・衝突する場合は新規作成ではなく既存ファイルの更新・統合案にすること`,
+    quickPromptNote: '編集不要・そのまま貼付OK（セッション末に実行）',
     fields: [
       {
         key: 'goal',
@@ -393,8 +553,8 @@ export const agyMultiAgentAndAssetsTemplates: PromptTemplate[] = [
     presets: [
       {
         id: 'default',
-        label: 'セッション末のハマりどころ振り返り＆Rule/Skill提案',
-        description: '今回直したポイントだけを最小・高シグナルに抽出して資産化',
+        label: 'セッション末のハマりどころ振り返り記入例',
+        description: '今回直したポイントだけを最小・高シグナルに抽出して資産化する例',
         values: {
           goal: '直近のセッションで私が軌道修正した点、ビルド/テストで詰まった罠、今後また繰り返しやすい手順を振り返り、learning_proposal.md として整理してください。',
           scope:
@@ -405,7 +565,7 @@ export const agyMultiAgentAndAssetsTemplates: PromptTemplate[] = [
       },
     ],
     bestPracticeTips: [
-      '「コードから自明なことは省き、重複時は既存追記にする」と指定することで、Rules 予算（20,000 tokens）の肥大化を防げます。',
+      '「コードから自明なことは省き、重複時は既存追記にする」と指定することで、Rules 予算（20,000 tokens / 1ファイル24 KB）の肥大化を防げます。',
     ],
     citations: [
       {

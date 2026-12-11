@@ -206,25 +206,27 @@ export const claudePlaybook: PlatformPlaybook = {
       id: 'claude-1toN-audit-config',
       order: 2,
       phase: 'one-to-n',
-      title: '既存 CLAUDE.md・Skills を /init と /doctor prompt-audit で棚卸しする',
+      title: '既存 CLAUDE.md・Skills を棚卸し＆引き算監査する（/doctor prompt-audit）',
       summary:
-        '既存プロジェクトでは既に CLAUDE.md がある場合も。既存ファイルがある状態で /init を実行すると上書きせず改善案を出してくれます。さらに /doctor prompt-audit で矛盾・陳腐化を診断します。',
+        '既存プロジェクトの肥大化した CLAUDE.md や古い指示は精度低下とコスト増の原因になります。/doctor prompt-audit や /claude-api harness-audit で矛盾・陳腐化・旧モデル向け松葉杖を削ぎ落とします。',
       whyItMatters:
-        '古いディレクトリ構成や廃止コマンドが残った CLAUDE.md は、エージェントを誤誘導する最大の原因になります。',
-      commands: ['/init', '/doctor prompt-audit', '/context all'],
+        'Anthropic 2026年検証では、モデル進化で不要になった過剰制約や検証儀式を削るだけで平均コスト約23%削減・精度向上することが実測されています。',
+      commands: ['/doctor prompt-audit', '/claude-api harness-audit', '/context all'],
       artifacts: ['CLAUDE.md', '.claude/rules/*.md'],
       checklist: [
-        '/doctor prompt-audit で矛盾・古い指示・重複設定を検出する',
-        '200行を超えている場合は .claude/rules/*.md（paths 指定）や Skills へ切り出す',
-        '「絶対に破ってはいけないルール」は Hooks / permissions.deny へ移す',
+        '/doctor prompt-audit（カスタムハーネスは /claude-api harness-audit）で矛盾・古い松葉杖を検出する',
+        '200行超の記述やコードから自明な説明を削り、領域限定ルールは .claude/rules/*.md（paths 指定）へ切り出す',
+        '例外ゼロの規約は Hooks / permissions.deny へ移し、削除前後の品質とコストを比較する',
       ],
-      relatedPromptIds: ['claude-md-setup'],
+      pitfall: '既存 CLAUDE.md に事故のたび追記し続けて一度も消さない運用は、ルール衝突と注意分散（Context Bloat）を招きます。',
+      primaryPromptId: 'claude-harness-audit',
+      relatedPromptIds: ['claude-harness-audit', 'claude-md-setup'],
       citations: [
         {
-          title: 'How Claude remembers your project',
-          url: 'https://code.claude.com/docs/en/memory',
-          section: 'Set up a project CLAUDE.md',
-          claim: '既存 CLAUDE.md がある状態で /init を実行すると上書きせず改善案を提案する。',
+          title: 'Unhobbling agent harnesses',
+          url: 'https://claude.dev/blog/unhobbling-agent-harnesses/',
+          section: 'Nine anti-patterns / /doctor prompt-audit & /claude-api harness-audit',
+          claim: '不要なハーネス制約・アンチパターンを除去するとコスト削減と精度向上が両立。モデル更新ごとの削除パスと監査コマンドを推奨。',
           verifiedAt: VERIFIED_DATE,
         },
         {
@@ -251,6 +253,7 @@ export const claudePlaybook: PlatformPlaybook = {
         '後方互換・変更禁止ファイル・既存API維持を制約に明記する',
         '方針がズレたら無理に続けず /rewind でチェックポイントへ巻き戻す',
       ],
+      primaryPromptId: 'tdd-bug-fix',
       relatedPromptIds: ['tdd-bug-fix', 'claude-code-verified-build'],
       citations: [
         {
@@ -284,6 +287,7 @@ export const claudePlaybook: PlatformPlaybook = {
         '純粋なスタイル好みは除外し、バグ・競合状態・セキュリティ・回帰リスクに集中させる',
         '重大度＋確信度＋具体的な修正案を出力させる',
       ],
+      primaryPromptId: 'code-adversarial-review',
       relatedPromptIds: ['code-adversarial-review', 'design-doc-adversarial-review'],
       citations: [
         {
@@ -306,19 +310,21 @@ export const claudePlaybook: PlatformPlaybook = {
       id: 'claude-1toN-hygiene',
       order: 5,
       phase: 'one-to-n',
-      title: 'セッション衛生管理（/clear・引き継ぎ）＆2回指摘した学びを規約化',
+      title: 'セッション衛生管理（/clear・引き継ぎ）＆足し算・引き算の定期還流',
       summary:
-        '1つのタスクが終わったら /clear でリフレッシュ。長い作業を別セッションへ引き継ぐ場合は引き継ぎダンプを作成し、同じ注意を2回した項目は CLAUDE.md か Skill へ昇格させます。',
+        '1タスク終了ごとに /clear でリフレッシュ。2回指摘した罠は規約化しつつ、モデル更新や節目のタイミングで不要な旧ルールを削除する「引き算パス」もセットで回します。',
       whyItMatters:
-        'コンテキストを常にフレッシュに保ち、学びをリポジトリへ還元するループが回るほど、既存プロジェクトの開発速度は雪だるま式に上がります。',
+        'コンテキストを常にフレッシュに保ち、「本当に効く最小ルールだけ残す」循環を回すほど長期開発の精度とコスト効率が安定します。',
       commands: ['/clear', '/compact'],
       artifacts: ['CLAUDE.md', '.claude/rules/*.md', '.claude/skills/<name>/SKILL.md'],
       checklist: [
-        '無関係な次タスクへ移る前に /clear を実行する',
-        'コンテキストが重くなったら引き継ぎダンプを作って新セッションへ移行する',
-        '同じ修正を2回指示した規約を CLAUDE.md / .claude/rules/ / Skill へ追記する',
+        '無関係な次タスクへ移る前に /clear（長作業は引き継ぎダンプ後に新セッション）',
+        '2回以上指摘した罠は CLAUDE.md / .claude/rules/ / Skill へ昇格させる',
+        'モデル更新や月次の節目で不要・衝突ルールを削る「引き算パス」を実施する',
       ],
-      relatedPromptIds: ['session-handoff-dump', 'claude-md-setup', 'claude-skill-authoring'],
+      pitfall: '追加だけで削除しないと、モデル進化後も旧世代向けの細かい制限（松葉杖）が残り性能を抑圧します。',
+      primaryPromptId: 'session-handoff-dump',
+      relatedPromptIds: ['session-handoff-dump', 'claude-harness-audit', 'claude-skill-authoring'],
       citations: [
         {
           title: 'Commands - Claude Code Docs',
@@ -328,10 +334,10 @@ export const claudePlaybook: PlatformPlaybook = {
           verifiedAt: VERIFIED_DATE,
         },
         {
-          title: 'Best practices for Claude Code',
-          url: 'https://code.claude.com/docs/en/best-practices',
-          section: 'Keep cost and context down',
-          claim: 'セッションを小さく保ち、繰り返し必要なチーム手順は Skills へ昇格させる。',
+          title: 'Unhobbling agent harnesses',
+          url: 'https://claude.dev/blog/unhobbling-agent-harnesses/',
+          section: 'Periodic pruning on model upgrades',
+          claim: 'モデル更新のたびに過去のワークアラウンドを再検証し、不要な制約を削除する運用を推奨。',
           verifiedAt: VERIFIED_DATE,
         },
       ],

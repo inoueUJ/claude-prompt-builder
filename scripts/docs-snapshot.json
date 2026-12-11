@@ -1,8 +1,15 @@
 {
+  "https://ai.google.dev/gemini-api/docs/prompting-strategies": {
+    "status": 200,
+    "finalUrl": "https://aistudio.google.com/docs/prompting-strategies",
+    "hash": "1a2ddb408a20391f",
+    "headings": [],
+    "checkedAt": "2026-12-11"
+  },
   "https://antigravity.google/docs/artifact-review/": {
     "status": 200,
     "finalUrl": "https://antigravity.google/docs/artifact-review/",
-    "hash": "d0f2cd35eec9e41c",
+    "hash": "e71827abb40b51ec",
     "headings": [
       "On this page",
       "Artifact review",
@@ -11,12 +18,12 @@
       "Always proceed",
       "How did you hear about us?"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://antigravity.google/docs/artifacts/": {
     "status": 200,
     "finalUrl": "https://antigravity.google/docs/artifacts/",
-    "hash": "edbf4816aeffce40",
+    "hash": "16a63143cb460f89",
     "headings": [
       "On this page",
       "Artifacts",
@@ -26,12 +33,12 @@
       "Interactive steering and feedback",
       "How did you hear about us?"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://antigravity.google/docs/at-mentions/": {
     "status": 200,
     "finalUrl": "https://antigravity.google/docs/at-mentions/",
-    "hash": "85b5249534d35df2",
+    "hash": "78a34c6f9dfcbf23",
     "headings": [
       "On this page",
       "Mentions and quoting",
@@ -49,12 +56,12 @@
       "Next steps",
       "How did you hear about us?"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://antigravity.google/docs/boost/": {
     "status": 200,
     "finalUrl": "https://antigravity.google/docs/boost/",
-    "hash": "6de88f10a974971b",
+    "hash": "091c673b34b714de",
     "headings": [
       "On this page",
       "Boost deep reasoning (/boost)",
@@ -76,12 +83,12 @@
       "Next steps",
       "How did you hear about us?"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://antigravity.google/docs/cli/commands/agents/": {
     "status": 200,
     "finalUrl": "https://antigravity.google/docs/cli/commands/agents/",
-    "hash": "3e187deebb676f4e",
+    "hash": "42a5a5ad0268b3bc",
     "headings": [
       "On this page",
       "Agents command (/agents)",
@@ -99,12 +106,12 @@
       "Next steps",
       "How did you hear about us?"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://antigravity.google/docs/cli/commands/diff/": {
     "status": 200,
     "finalUrl": "https://antigravity.google/docs/cli/commands/diff/",
-    "hash": "717ac395391fc293",
+    "hash": "c4dd541ce899b114",
     "headings": [
       "On this page",
       "Diff command (/diff)",
@@ -124,12 +131,12 @@
       "See also",
       "How did you hear about us?"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://antigravity.google/docs/cli/modes/": {
     "status": 200,
     "finalUrl": "https://antigravity.google/docs/cli/modes/",
-    "hash": "0022911ed4e418ca",
+    "hash": "4aeb0fbed96c1d42",
     "headings": [
       "On this page",
       "Choose an execution mode",
@@ -150,12 +157,12 @@
       "Next steps",
       "How did you hear about us?"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://antigravity.google/docs/commands/browser/": {
     "status": 200,
     "finalUrl": "https://antigravity.google/docs/commands/browser/",
-    "hash": "c98c74e2b163903f",
+    "hash": "fd3902ddcaad7ed8",
     "headings": [
       "On this page",
       "Browser command (/browser)",
@@ -169,12 +176,12 @@
       "Next steps",
       "How did you hear about us?"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://antigravity.google/docs/commands/goal/": {
     "status": 200,
     "finalUrl": "https://antigravity.google/docs/commands/goal/",
-    "hash": "9dbe8b582a50063b",
+    "hash": "61ff9662fb36a245",
     "headings": [
       "On this page",
       "Goal command (/goal)",
@@ -188,12 +195,12 @@
       "Next steps",
       "How did you hear about us?"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://antigravity.google/docs/commands/grill-me/": {
     "status": 200,
     "finalUrl": "https://antigravity.google/docs/commands/grill-me/",
-    "hash": "9ddd20e8c6c35041",
+    "hash": "2179775ffb27fd00",
     "headings": [
       "On this page",
       "Grill me command (/grill-me)",
@@ -207,12 +214,12 @@
       "Next steps",
       "How did you hear about us?"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://antigravity.google/docs/commands/learn/": {
     "status": 200,
     "finalUrl": "https://antigravity.google/docs/commands/learn/",
-    "hash": "f82f45f742b2f5a5",
+    "hash": "d4153aece3bb8e07",
     "headings": [
       "On this page",
       "Learn command (/learn)",
@@ -226,63 +233,35 @@
       "Next steps",
       "How did you hear about us?"
     ],
-    "checkedAt": "2026-12-10"
-  },
-  "https://antigravity.google/docs/customization-discovery/": {
-    "status": 200,
-    "finalUrl": "https://antigravity.google/docs/customization-discovery/",
-    "hash": "1f24e1fd03b13ffa",
-    "headings": [
-      "On this page",
-      "Customization discovery",
-      "Where Antigravity looks",
-      "Workspace folders and parent directories",
-      "Scan depth",
-      "Discovery manifests",
-      "Manifest fields",
-      "Paths and patterns",
-      "Share customizations across projects",
-      "Personal folders in a shared repository",
-      "Which customization wins",
-      "Check what Antigravity loaded",
-      "Antigravity App",
-      "Antigravity CLI",
-      "When changes take effect",
-      "Antigravity App",
-      "Antigravity CLI",
-      "If a customization doesn’t load",
-      "Next steps",
-      "How did you hear about us?"
-    ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://antigravity.google/docs/ide/workflows/": {
     "status": 200,
     "finalUrl": "https://antigravity.google/docs/ide/workflows/",
-    "hash": "fafb4ebbfe6f6122",
+    "hash": "5d5ead2b6defc812",
     "headings": [
       "On this page",
       "Workflows",
       "Agent-generated workflows",
       "How did you hear about us?"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://antigravity.google/docs/implementation-plan/": {
     "status": 200,
     "finalUrl": "https://antigravity.google/docs/implementation-plan/",
-    "hash": "d3e9e936b8337795",
+    "hash": "d0ade79e0cb70d06",
     "headings": [
       "On this page",
       "Implementation plan",
       "How did you hear about us?"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://antigravity.google/docs/learn/build-3d-browser-world/": {
     "status": 200,
     "finalUrl": "https://antigravity.google/docs/learn/build-3d-browser-world/",
-    "hash": "ad798f642bb8235b",
+    "hash": "907a418e80ac67dc",
     "headings": [
       "On this page",
       "Build a playable 3D browser world",
@@ -299,12 +278,12 @@
       "Next steps",
       "How did you hear about us?"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://antigravity.google/docs/learn/how-agents-work/": {
     "status": 200,
     "finalUrl": "https://antigravity.google/docs/learn/how-agents-work/",
-    "hash": "ebfec6fb51579156",
+    "hash": "07df9bb74773b6da",
     "headings": [
       "On this page",
       "How AI agents work",
@@ -316,12 +295,12 @@
       "Next steps",
       "How did you hear about us?"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://antigravity.google/docs/learn/prompting/": {
     "status": 200,
     "finalUrl": "https://antigravity.google/docs/learn/prompting/",
-    "hash": "629ef615460a1764",
+    "hash": "719c80edccf961e1",
     "headings": [
       "On this page",
       "Prompting and instructions",
@@ -333,12 +312,12 @@
       "Next steps",
       "How did you hear about us?"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://antigravity.google/docs/mcp/": {
     "status": 200,
     "finalUrl": "https://antigravity.google/docs/mcp/",
-    "hash": "279109ed2c6fda2f",
+    "hash": "338898bd11dd6d2a",
     "headings": [
       "On this page",
       "Model Context Protocol (MCP)",
@@ -368,12 +347,12 @@
       "Next steps",
       "How did you hear about us?"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://antigravity.google/docs/migration/claude-code/": {
     "status": 200,
     "finalUrl": "https://antigravity.google/docs/migration/claude-code/",
-    "hash": "085495c8a53f9f1c",
+    "hash": "a0d93d1e4e23f9f8",
     "headings": [
       "On this page",
       "Migrate from Claude Code",
@@ -387,12 +366,12 @@
       "Related documentation",
       "How did you hear about us?"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://antigravity.google/docs/migration/workflows-to-skills/": {
     "status": 200,
     "finalUrl": "https://antigravity.google/docs/migration/workflows-to-skills/",
-    "hash": "07050a34d7e7a499",
+    "hash": "76e948bd41449de7",
     "headings": [
       "On this page",
       "Migrate from workflows to skills",
@@ -417,12 +396,12 @@
       "Related documentation",
       "How did you hear about us?"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://antigravity.google/docs/models/": {
     "status": 200,
     "finalUrl": "https://antigravity.google/docs/models/",
-    "hash": "8edfd286df2526b8",
+    "hash": "02a758ca52630db2",
     "headings": [
       "On this page",
       "Choose a model",
@@ -442,12 +421,12 @@
       "Additional models",
       "How did you hear about us?"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://antigravity.google/docs/projects/": {
     "status": 200,
     "finalUrl": "https://antigravity.google/docs/projects/",
-    "hash": "bf38c564d3751d62",
+    "hash": "441d4a04b95730f7",
     "headings": [
       "On this page",
       "Projects",
@@ -460,12 +439,12 @@
       "Moving conversations between projects (/fork)",
       "How did you hear about us?"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://antigravity.google/docs/remote-agents/": {
     "status": 200,
     "finalUrl": "https://antigravity.google/docs/remote-agents/",
-    "hash": "68a8e966a27281e1",
+    "hash": "f011f79440dfad5b",
     "headings": [
       "On this page",
       "Remote Agents",
@@ -500,12 +479,38 @@
       "Next steps",
       "How did you hear about us?"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
+  },
+  "https://antigravity.google/docs/rules/": {
+    "status": 200,
+    "finalUrl": "https://antigravity.google/docs/rules/",
+    "hash": "f769fd2d1adf7572",
+    "headings": [
+      "On this page",
+      "Rules",
+      "Where rules are stored",
+      "Directory-scoped rules",
+      "Global rules",
+      "YAML frontmatter and activation modes",
+      "Supported frontmatter keys",
+      "Activation modes",
+      "Advanced features and limits",
+      "File includes",
+      "Sharing rules across projects",
+      "Size limits and token budgets",
+      "Configuration by surface",
+      "Antigravity App",
+      "Antigravity CLI",
+      "Antigravity IDE &#x26; Extensions",
+      "Next steps",
+      "How did you hear about us?"
+    ],
+    "checkedAt": "2026-12-11"
   },
   "https://antigravity.google/docs/skills/": {
     "status": 200,
     "finalUrl": "https://antigravity.google/docs/skills/",
-    "hash": "6b67868880d077d0",
+    "hash": "14729e9e31daece1",
     "headings": [
       "On this page",
       "Agent skills",
@@ -529,12 +534,12 @@
       "Next steps",
       "How did you hear about us?"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://antigravity.google/docs/subagents/": {
     "status": 200,
     "finalUrl": "https://antigravity.google/docs/subagents/",
-    "hash": "85fe02db7c1f8951",
+    "hash": "7e5935763589b322",
     "headings": [
       "On this page",
       "Custom subagents",
@@ -557,12 +562,12 @@
       "Next steps",
       "How did you hear about us?"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://antigravity.google/docs/teamwork/": {
     "status": 200,
     "finalUrl": "https://antigravity.google/docs/teamwork/",
-    "hash": "21e5859f783c466a",
+    "hash": "9343e244ccc9ac4d",
     "headings": [
       "On this page",
       "Teamwork agent teams (/teamwork)",
@@ -583,18 +588,39 @@
       "Next steps",
       "How did you hear about us?"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://antigravity.google/docs/walkthrough/": {
     "status": 200,
     "finalUrl": "https://antigravity.google/docs/walkthrough/",
-    "hash": "20a1b02014192070",
+    "hash": "3c5622e9db4954a5",
     "headings": [
       "On this page",
       "Walkthrough",
       "How did you hear about us?"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
+  },
+  "https://arxiv.org/abs/2602.11988": {
+    "status": 200,
+    "finalUrl": "https://arxiv.org/abs/2602.11988",
+    "hash": "48351496367b5ab9",
+    "headings": [
+      "Computer Science > Software Engineering",
+      "Title:Evaluating AGENTS.md: Are Repository-Level Context Files Helpful for Coding Agents?",
+      "Submission history",
+      "Access Paper:",
+      "Current browse context:",
+      "References &amp; Citations",
+      "BibTeX formatted citation",
+      "Bookmark",
+      "Bibliographic and Citation Tools",
+      "Code, Data and Media Associated with this Article",
+      "Demos",
+      "Recommenders and Search Tools",
+      "arXivLabs: experimental projects with community collaborators"
+    ],
+    "checkedAt": "2026-12-11"
   },
   "https://claude.dev/blog/lessons-from-building-claude-code-how-we-use-skills/": {
     "status": 200,
@@ -629,12 +655,90 @@
       "MEASURING SKILLS",
       "GET STARTED"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
+  },
+  "https://claude.dev/blog/the-new-rules-of-context-engineering-for-claude-5-generation-models/": {
+    "status": 200,
+    "finalUrl": "https://claude.dev/blog/the-new-rules-of-context-engineering-for-claude-5-generation-models/",
+    "hash": "836af2600c0b4b96",
+    "headings": [
+      "The new rules of context engineering for Claude 5 generation models",
+      "UNHOBBLING CLAUDE",
+      "THEN AND NOW",
+      "Then: Give Claude rules",
+      "Now: Let Claude use judgement",
+      "Then: Give Claude examples",
+      "Now: Design interfaces",
+      "Then: Put it all upfront",
+      "Now: Use progressive disclosure",
+      "Then: Repeat yourself",
+      "Now: Simple tool descriptions",
+      "Then: Memory in CLAUDE.md files",
+      "Now: Auto-memory",
+      "Then: Simple specs",
+      "Now: Rich references",
+      "APPLYING THIS TO YOUR CONTEXT",
+      "System prompt",
+      "CLAUDE.md",
+      "Skills",
+      "References",
+      "TRY SIMPLIFYING"
+    ],
+    "checkedAt": "2026-12-11"
+  },
+  "https://claude.dev/blog/unhobbling-agent-harnesses/": {
+    "status": 200,
+    "finalUrl": "https://claude.dev/blog/unhobbling-agent-harnesses/",
+    "hash": "888e6ed7b51db3f4",
+    "headings": [
+      "Unhobbling agent harnesses",
+      "PATCHING A GAP THAT CLAUDE NO LONGER HAS",
+      "Verification rituals",
+      "Redundant review steps",
+      "Reasoning scaffolds",
+      "TELLING CLAUDE HOW TO SOLVE PROBLEMS",
+      "Fixed process guidance",
+      "Narrow tools",
+      "Mis-calibrated sub-agents",
+      "HIDING OR DISTORTING RESOURCE SIGNALS",
+      "Undersized token budgets",
+      "No sense of time",
+      "Boosters",
+      "ADDING AND REMOVING STRUCTURE",
+      "Overall guidance",
+      "Applying this guidance"
+    ],
+    "checkedAt": "2026-12-11"
+  },
+  "https://cloud.google.com/blog/topics/developers-practitioners/how-to-build-durable-agentic-systems-with-google-antigravity-from-instructions-to-loops": {
+    "status": 200,
+    "finalUrl": "https://cloud.google.com/blog/topics/developers-practitioners/how-to-build-durable-agentic-systems-with-google-antigravity-from-instructions-to-loops",
+    "hash": "df7c655dbeb319b5",
+    "headings": [
+      "How to Build Durable Agentic Systems with Google Antigravity: From Instructions to Loops",
+      "Not all tasks are equal",
+      "Why the loop?",
+      "Academic foundations",
+      "Stateless experimentation",
+      "The mathematics of autonomy",
+      "What about context bloat?",
+      "How to build a durable system",
+      "Platform built-in systems",
+      "Custom DIY loops",
+      "So what if you want to go to the deep end?",
+      "No one size fits all",
+      "Build and query Looker from Antigravity",
+      "Decision models in ADK",
+      "Developer&#39;s guide to Nano Banana 3",
+      "Built for enterprise reliability: Inside Google&#39;s self-healing global network for the AI era",
+      "Footer Links"
+    ],
+    "checkedAt": "2026-12-11"
   },
   "https://code.claude.com/docs/en/best-practices": {
     "status": 200,
     "finalUrl": "https://code.claude.com/docs/en/best-practices",
-    "hash": "ab4425e933790b10",
+    "hash": "6a34e50806b5254e",
     "headings": [
       "Documentation Index",
       "Getting started",
@@ -672,12 +776,12 @@
       "What you can stop doing",
       "Related resources"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://code.claude.com/docs/en/commands": {
     "status": 200,
     "finalUrl": "https://code.claude.com/docs/en/commands",
-    "hash": "30840612a95c36d4",
+    "hash": "d9344998d4daeb4b",
     "headings": [
       "Documentation Index",
       "Reference",
@@ -690,12 +794,12 @@
       "MCP prompts",
       "See also"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://code.claude.com/docs/en/memory": {
     "status": 200,
     "finalUrl": "https://code.claude.com/docs/en/memory",
-    "hash": "a65fe2419cf216a7",
+    "hash": "52c9c32a37b48104",
     "headings": [
       "Documentation Index",
       "Getting started",
@@ -738,12 +842,12 @@
       "Instructions seem lost after /compact",
       "Related resources"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://code.claude.com/docs/en/permission-modes": {
     "status": 200,
     "finalUrl": "https://code.claude.com/docs/en/permission-modes",
-    "hash": "7524fce4e257aaa6",
+    "hash": "392589a1574ff56d",
     "headings": [
       "Documentation Index",
       "Settings",
@@ -776,7 +880,7 @@
       "Approvals you state in conversation",
       "When auto mode falls back",
       "How auto mode evaluates actions",
-      "Allow only pre-approved tools with dontAsk mode",
+      "Deny tool calls that need approval with dontAsk mode",
       "Skip all checks with bypassPermissions mode",
       "Restricted mode refuses bypassPermissions",
       "Bypass permissions ignored in a background session",
@@ -786,12 +890,12 @@
       "Which paths are critical",
       "Other targets that count as critical paths"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://code.claude.com/docs/en/prompt-library": {
     "status": 200,
     "finalUrl": "https://code.claude.com/docs/en/prompt-library",
-    "hash": "8705c22f8d394a02",
+    "hash": "f2b61bcc340bbac5",
     "headings": [
       "Documentation Index",
       "Getting started",
@@ -805,12 +909,12 @@
       "Where these come from",
       "Related resources"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://code.claude.com/docs/en/skills": {
     "status": 200,
     "finalUrl": "https://code.claude.com/docs/en/skills",
-    "hash": "f0b693ab5ebffc6b",
+    "hash": "df62fa66b882d49a",
     "headings": [
       "Documentation Index",
       "Agents and parallel work",
@@ -853,12 +957,12 @@
       "Override skill visibility from settings",
       "Find unused skills"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://code.claude.com/docs/en/sub-agents": {
     "status": 200,
     "finalUrl": "https://code.claude.com/docs/en/sub-agents",
-    "hash": "87b99c15ea577325",
+    "hash": "209949a0f83b2096",
     "headings": [
       "Documentation Index",
       "Agents and parallel work",
@@ -901,7 +1005,104 @@
       "Code reviewer",
       "Debugger"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
+  },
+  "https://docs.cloud.google.com/gemini/docs/discover/engineer-agentic-prompts": {
+    "status": 200,
+    "finalUrl": "https://docs.cloud.google.com/gemini/docs/discover/engineer-agentic-prompts?hl=es-419",
+    "hash": "5d350c6abed83112",
+    "headings": [
+      "Instrucciones del sistema e ingeniería de instrucciones para la IA agéntica Organiza tus páginas con colecciones Guarda y categoriza el contenido según tus preferencias.",
+      "Instrucciones del sistema",
+      "Estructura las instrucciones del sistema con etiquetas XML",
+      "Etiquetas XML comunes para las instrucciones del sistema",
+      "Prácticas recomendadas para la definición de herramientas y funciones",
+      "Principios del diseño de esquemas",
+      "Ejemplo de esquema de declaración de función",
+      "Control del presupuesto de razonamiento y pensamiento",
+      "Implementa bucles de planificación, verificación y ejecución",
+      "Higiene de la ventana de contexto y memoria de trabajo",
+      "Estrategias para la higiene del contexto",
+      "Puntos de control con interacción humana (HITL)",
+      "Operaciones de alto riesgo que requieren HITL",
+      "Pausas de aprobación de diseño",
+      "Recuperación automática de errores y bucles de reintento",
+      "Arquitectura de comentarios de error",
+      "Ejemplo de esquema de código antes y después",
+      "Instrucción de texto no estructurado heredada",
+      "Esquema de definición de herramientas y de instrucciones del sistema de agentes",
+      "¿Qué sigue?",
+      "Productos y precios",
+      "Asistencia",
+      "Recursos",
+      "Interactúa"
+    ],
+    "checkedAt": "2026-12-11"
+  },
+  "https://martinfowler.com/articles/harness-engineering.html": {
+    "status": 200,
+    "finalUrl": "https://martinfowler.com/articles/harness-engineering.html",
+    "hash": "8898cdedbb8c24bd",
+    "headings": [
+      "Topics",
+      "about me",
+      "content",
+      "Thoughtworks",
+      "follow",
+      "Table of Contents",
+      "Sidebars",
+      "Harness engineering for coding agent users",
+      "Contents",
+      "Sidebars",
+      "Metaphors only go so far",
+      "Feedforward and Feedback",
+      "Computational vs Inferential",
+      "How does harness engineering relate to context engineering?",
+      "The steering loop",
+      "Timing: Keep quality left",
+      "Regulation categories",
+      "Maintainability harness",
+      "Architecture fitness harness",
+      "Behaviour harness",
+      "Harnessability",
+      "Ambient affordances",
+      "Harness templates",
+      "Ashby's Law",
+      "The role of the human",
+      "A starting point - and open questions",
+      "Acknowledgements",
+      "More on sensors",
+      "Earlier Memo",
+      "Topics",
+      "about me",
+      "content",
+      "Thoughtworks",
+      "follow"
+    ],
+    "checkedAt": "2026-12-11"
+  },
+  "https://openai.com/index/harness-engineering/": {
+    "status": 200,
+    "finalUrl": "https://openai.com/index/harness-engineering/",
+    "hash": "5ff4139925d93a70",
+    "headings": [
+      "Harness engineering: leveraging Codex in an agent-first world",
+      "We started with an empty git repository",
+      "Redefining the role of the engineer",
+      "Increasing application legibility",
+      "We made repository knowledge the system of record",
+      "Agent legibility is the goal",
+      "Enforcing architecture and taste",
+      "Throughput changes the merge philosophy",
+      "What “agent-generated” actually means",
+      "Increasing levels of autonomy",
+      "Entropy and garbage collection",
+      "What we’re still learning",
+      "Author",
+      "Acknowledgements",
+      "Keep reading"
+    ],
+    "checkedAt": "2026-12-11"
   },
   "https://platform.claude.com/docs/en/about-claude/use-case-guides/overview": {
     "status": 200,
@@ -918,7 +1119,7 @@
       "Help and security",
       "Terms and policies"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices": {
     "status": 200,
@@ -966,7 +1167,7 @@
       "YAML frontmatter requirements",
       "Token budgets"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices": {
     "status": 200,
@@ -1014,7 +1215,7 @@
       "Subagent orchestration",
       "Chain complex prompts"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-4-8": {
     "status": 200,
@@ -1041,7 +1242,7 @@
       "Help and security",
       "Terms and policies"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://platform.claude.com/docs/en/build-with-claude/structured-outputs": {
     "status": 200,
@@ -1086,7 +1287,7 @@
       "Help and security",
       "Terms and policies"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://platform.claude.com/docs/en/build-with-claude/thinking": {
     "status": 200,
@@ -1129,7 +1330,7 @@
       "Help and security",
       "Terms and policies"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   },
   "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations": {
     "status": 200,
@@ -1150,7 +1351,36 @@
       "Help and security",
       "Terms and policies"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
+  },
+  "https://vercel.com/blog/we-removed-80-percent-of-our-agents-tools": {
+    "status": 200,
+    "finalUrl": "https://vercel.com/blog/we-removed-80-percent-of-our-agents-tools",
+    "hash": "2de33552221db4c8",
+    "headings": [
+      "We removed 80% of our agent’s tools",
+      "Copy link to headingWhat is d0",
+      "Copy link to headingGetting out of the model&#x27;s way",
+      "Copy link to headingA new idea, what if we just… stopped?",
+      "Copy link to headingv2: The file system is the agent",
+      "Copy link to heading3.5x faster, 37% fewer tokens, 100% success rate",
+      "Copy link to headingLessons learned",
+      "Copy link to headingWhat this means for agent builders",
+      "Ready to deploy?",
+      "Agent Stack",
+      "Core Platform",
+      "Security",
+      "Tools",
+      "Frameworks",
+      "SDKs",
+      "Build",
+      "Learn",
+      "Explore",
+      "Company",
+      "Legal &amp; Trust",
+      "Social"
+    ],
+    "checkedAt": "2026-12-11"
   },
   "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents": {
     "status": 200,
@@ -1178,6 +1408,6 @@
       "Our mission",
       "Log in"
     ],
-    "checkedAt": "2026-12-10"
+    "checkedAt": "2026-12-11"
   }
 }

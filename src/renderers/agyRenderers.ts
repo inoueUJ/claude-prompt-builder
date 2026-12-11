@@ -1,13 +1,16 @@
-import type { PromptTemplate, RenderOutput } from '@/types/prompt'
+import type { OutputFormat, PromptTemplate, RenderOutput } from '@/types/prompt'
 import {
   cleanValue,
   formatMarkdownSection,
+  formatMarkdownSectionSafe,
   getNonEmptyFieldBlocks,
   resolveTargetFilePath,
+  wrapXml,
 } from './utils'
 
 export interface AgyRenderOptions {
   prefixCommandEnabled?: boolean
+  format?: OutputFormat
 }
 
 function getPrefixLine(template: PromptTemplate, options?: AgyRenderOptions): string {
@@ -22,6 +25,7 @@ export function renderAgyAgentTask(
   options?: AgyRenderOptions,
 ): RenderOutput {
   const prefix = getPrefixLine(template, options)
+  const format = options?.format ?? 'markdown'
   const verificationField = template.fields.find((f) => f.qualityRole === 'verification')
   const skipKeys = new Set<string>(verificationField ? [verificationField.key] : [])
   const blocks = getNonEmptyFieldBlocks(template.fields, values, skipKeys)
@@ -30,7 +34,11 @@ export function renderAgyAgentTask(
   if (prefix) sections.push(prefix)
 
   for (const { field, value } of blocks) {
-    sections.push(formatMarkdownSection(field.outputHeading ?? field.label, value))
+    sections.push(
+      format === 'xml'
+        ? wrapXml(field.outputTag ?? field.key, value)
+        : formatMarkdownSectionSafe(field.outputHeading ?? field.label, value),
+    )
   }
 
   // AGY best practice: always place executable verification steps at the end
@@ -38,10 +46,9 @@ export function renderAgyAgentTask(
     const verifyVal = cleanValue(values, verificationField.key)
     if (verifyVal) {
       sections.push(
-        formatMarkdownSection(
-          verificationField.outputHeading ?? 'Verification',
-          verifyVal,
-        ),
+        format === 'xml'
+          ? wrapXml(verificationField.outputTag ?? 'verification', verifyVal)
+          : formatMarkdownSectionSafe(verificationField.outputHeading ?? 'Verification', verifyVal),
       )
     }
   }
@@ -55,6 +62,7 @@ export function renderAgyBrowserVerify(
   options?: AgyRenderOptions,
 ): RenderOutput {
   const prefix = getPrefixLine(template, options)
+  const format = options?.format ?? 'markdown'
   const browserKeys = new Set(['target_url', 'viewports', 'browser_steps', 'verification'])
   const baseBlocks = getNonEmptyFieldBlocks(template.fields, values, browserKeys)
 
@@ -62,7 +70,11 @@ export function renderAgyBrowserVerify(
   if (prefix) sections.push(prefix)
 
   for (const { field, value } of baseBlocks) {
-    sections.push(formatMarkdownSection(field.outputHeading ?? field.label, value))
+    sections.push(
+      format === 'xml'
+        ? wrapXml(field.outputTag ?? field.key, value)
+        : formatMarkdownSectionSafe(field.outputHeading ?? field.label, value),
+    )
   }
 
   const browserLines: string[] = []
@@ -77,7 +89,10 @@ export function renderAgyBrowserVerify(
   if (verification) browserLines.push(`\n### 完了・合格基準（Walkthrough添付）\n${verification}`)
 
   if (browserLines.length > 0) {
-    sections.push(`## Browser Verification\n${browserLines.join('\n')}`)
+    const body = browserLines.join('\n')
+    sections.push(
+      format === 'xml' ? wrapXml('browser_verification', body) : `## Browser Verification\n${body}`,
+    )
   }
 
   return { primary: sections.join('\n\n') }
@@ -89,11 +104,16 @@ export function renderAgyMultiAgent(
   options?: AgyRenderOptions,
 ): RenderOutput {
   const prefix = getPrefixLine(template, options)
+  const format = options?.format ?? 'markdown'
   const blocks = getNonEmptyFieldBlocks(template.fields, values)
   const sections: string[] = []
   if (prefix) sections.push(prefix)
   for (const { field, value } of blocks) {
-    sections.push(formatMarkdownSection(field.outputHeading ?? field.label, value))
+    sections.push(
+      format === 'xml'
+        ? wrapXml(field.outputTag ?? field.key, value)
+        : formatMarkdownSectionSafe(field.outputHeading ?? field.label, value),
+    )
   }
   return { primary: sections.join('\n\n') }
 }

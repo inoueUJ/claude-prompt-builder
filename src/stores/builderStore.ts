@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import type { PlatformId, PromptPreset, PromptTemplate } from '@/types/prompt'
+import { getDefaultOutputFormat } from '@/renderers'
+import type { OutputFormat, PlatformId, PromptPreset, PromptTemplate } from '@/types/prompt'
 
 function makeTemplateKey(platform: PlatformId, id: string): string {
   return `${platform}:${id}`
@@ -13,6 +14,7 @@ function makeTemplateKey(platform: PlatformId, id: string): string {
 export const useBuilderStore = defineStore('builder', () => {
   const drafts = ref<Record<string, Record<string, string>>>({})
   const commandPrefixEnabled = ref<Record<string, boolean>>({})
+  const formatOverrides = ref<Record<string, OutputFormat>>({})
 
   const ensureDraft = (template: PromptTemplate): Record<string, string> => {
     const key = makeTemplateKey(template.platform, template.id)
@@ -74,9 +76,20 @@ export const useBuilderStore = defineStore('builder', () => {
     commandPrefixEnabled.value[key] = enabled
   }
 
+  const getOutputFormat = (template: PromptTemplate): OutputFormat => {
+    const key = makeTemplateKey(template.platform, template.id)
+    return formatOverrides.value[key] ?? getDefaultOutputFormat(template)
+  }
+
+  const setOutputFormat = (template: PromptTemplate, format: OutputFormat) => {
+    const key = makeTemplateKey(template.platform, template.id)
+    formatOverrides.value[key] = format
+  }
+
   return {
     drafts,
     commandPrefixEnabled,
+    formatOverrides,
     getDraft,
     getFieldValue,
     setFieldValue,
@@ -84,5 +97,7 @@ export const useBuilderStore = defineStore('builder', () => {
     resetDraft,
     isCommandPrefixEnabled,
     setCommandPrefixEnabled,
+    getOutputFormat,
+    setOutputFormat,
   }
 })

@@ -342,6 +342,7 @@ onBeforeUnmount(() => {
 
   .header-inner:not(.header-inner-landing) .header-right {
     width: 100%;
+    min-width: 0;
     justify-content: space-between;
     padding-top: 6px;
     border-top: 1px solid var(--border-subtle);
@@ -350,7 +351,9 @@ onBeforeUnmount(() => {
 
   .header-inner:not(.header-inner-landing) .header-nav {
     flex: 1;
+    min-width: 0;
     justify-content: space-between;
+    overflow-x: auto;
   }
 
   .nav-item {
@@ -366,6 +369,22 @@ onBeforeUnmount(() => {
 
   .search-trigger {
     padding: 6px 8px;
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .header-inner {
+    padding: 8px 12px;
+  }
+
+  .nav-item {
+    padding: 5px 5px;
+    font-size: 0.73rem;
+  }
+
+  .nav-item svg {
+    display: none;
   }
 }
 </style>

@@ -14,6 +14,7 @@ export const agyDebugAndVerificationTemplates: PromptTemplate[] = [
     difficulty: 'intermediate',
     artifactKind: 'prompt',
     provenance: 'official',
+    formatPolicy: 'flexible-md',
     renderer: 'agy-agent-task',
     counterpartId: { platform: 'claude', id: 'tdd-bug-fix' },
     agyGuidance: {
@@ -22,6 +23,20 @@ export const agyDebugAndVerificationTemplates: PromptTemplate[] = [
       recommendedMode: 'Planning Mode',
       artifactHint: 'ターミナルのエラー出力をそのまま Quote して渡すと再現精度が上がります。',
     },
+    quickPrompt: `## Goal
+以下の障害の根本原因を仮説反証で特定し、安全に修正してください。
+
+## Scope, Reproduction & Logs
+[症状・再現手順・エラーログ実物をここに貼付]
+
+## Constraints
+- 推測だけでパッチを当てず、コードと実測で根本原因を裏付けること
+- 既存の公開API・データ互換を破壊しないこと
+
+## Verification
+1. 不具合を再現する失敗テストを先に追加する
+2. 修正後、再現テストと既存テスト・型チェックの全通過を確認して報告する`,
+    quickPromptNote: 'ログ実物を貼るだけで即実行',
     fields: [
       {
         key: 'goal',
@@ -63,8 +78,8 @@ export const agyDebugAndVerificationTemplates: PromptTemplate[] = [
     presets: [
       {
         id: 'default',
-        label: '並行リクエスト時のデータ競合バグ解析＆修正',
-        description: '仮説の反証→失敗再現テスト→根本修正を /boost で完遂',
+        label: '並行リクエスト時のデータ競合バグ修正記入例',
+        description: '仮説の反証→失敗再現テスト→根本修正を /boost で完遂する例',
         values: {
           goal: '同時アクセス時に在庫数がマイナスになる競合状態（race condition）の根本原因を特定し、安全に修正してください。',
           scope:
@@ -101,11 +116,25 @@ export const agyDebugAndVerificationTemplates: PromptTemplate[] = [
     difficulty: 'beginner',
     artifactKind: 'prompt',
     provenance: 'official',
+    formatPolicy: 'flexible-md',
     renderer: 'agy-agent-task',
     agyGuidance: {
       recommendedMode: 'Planning Mode',
       artifactHint: '起点フォルダやエントリポイントを @ メンションで渡すと高速・正確に追えます。',
     },
+    quickPrompt: `## Goal
+このリポジトリに手を入れる前に、全体アーキテクチャ・主要データの流れ・テスト構成・変更時に壊れやすい依存箇所を把握したいです。
+
+## Constraints
+- 今回は調査のみ。ファイルの作成・編集・削除・依存インストールは一切行わないこと（without editing any files）
+- すべての指摘に実在するファイルパスと行番号を添え、未確認事項は推測せず「未確認」と明記すること
+
+## Expected Report Format
+1. 全体構成と主要エントリポイント
+2. 再利用できる既存パターン・規約
+3. 変更時に注意すべき依存・技術的負債（リスク順）
+4. テスト・型チェック・ビルドの実行方法と網羅ギャップ`,
+    quickPromptNote: '編集不要・そのまま貼付OK（リポ自動解剖）',
     fields: [
       {
         key: 'goal',
@@ -146,8 +175,8 @@ export const agyDebugAndVerificationTemplates: PromptTemplate[] = [
     presets: [
       {
         id: 'default',
-        label: '既存リポジトリの初回アーキテクチャ＆技術負債調査',
-        description: '1→N 着手前の完全リードオンリー診断',
+        label: '既存リポジトリの初回アーキテクチャ調査記入例',
+        description: '1→N 着手前の完全リードオンリー診断例',
         values: {
           goal: '新機能追加に着手する前に、現在のルーティング・状態管理・データ定義の仕組みと、変更時に壊れやすい依存箇所を把握したい。',
           scope:
@@ -191,6 +220,7 @@ export const agyDebugAndVerificationTemplates: PromptTemplate[] = [
     difficulty: 'beginner',
     artifactKind: 'prompt',
     provenance: 'official',
+    formatPolicy: 'flexible-md',
     renderer: 'agy-browser-verify',
     agyGuidance: {
       recommendedCommands: ['/browser'],
@@ -198,6 +228,18 @@ export const agyDebugAndVerificationTemplates: PromptTemplate[] = [
       recommendedMode: 'Planning Mode',
       artifactHint: '検証結果のスクリーンショットは Walkthrough Artifact でそのまま目視レビューできます。',
     },
+    quickPrompt: `## Goal
+現在のローカル開発サーバーを実ブラウザで開き、UI崩れ・レスポンシブ・主要操作・Console/Network エラーを検証してください。
+
+## Browser Verification
+- URL: [http://localhost:5173]
+- Viewport: Desktop (1440x900) および Mobile (390x844)
+- 確認項目:
+  1. Desktop / Mobile 両方で横はみ出し・テキスト切れ・ボタン重なりがないこと
+  2. 主要な遷移・入力・コピー/送信アクションが正常に動くこと
+  3. Console エラー 0件、Network 4xx/5xx エラー 0件
+  4. Desktop / Mobile の検証スクリーンショットを Walkthrough へ添付して報告すること`,
+    quickPromptNote: 'URL だけ合わせれば即検証',
     fields: [
       {
         key: 'goal',
@@ -263,8 +305,8 @@ export const agyDebugAndVerificationTemplates: PromptTemplate[] = [
     presets: [
       {
         id: 'default',
-        label: 'ヘッダー＆フィルタバーのモバイル崩れ修正＋検証',
-        description: '390px/1440px の実画面スクショと Console エラー0件まで自動確認',
+        label: 'ヘッダー＆フィルタのモバイル崩れ修正記入例',
+        description: '390px/1440px の実画面スクショと Console エラー0件まで自動確認する例',
         values: {
           goal: 'モバイル幅（390px）でヘッダーのナビゲーションと検索フィルタが横はみ出ししている問題を修正してください。',
           scope:
@@ -312,6 +354,7 @@ export const agyDebugAndVerificationTemplates: PromptTemplate[] = [
     difficulty: 'intermediate',
     artifactKind: 'prompt',
     provenance: 'official',
+    formatPolicy: 'flexible-md',
     renderer: 'agy-agent-task',
     agyGuidance: {
       recommendedCommands: ['/goal'],
@@ -319,6 +362,20 @@ export const agyDebugAndVerificationTemplates: PromptTemplate[] = [
       recommendedMode: 'Orchestrator',
       artifactHint: '完了証拠（Evidence）を機械判定できるコマンドで定義すると自律精度が上がります。',
     },
+    quickPrompt: `## Goal
+[達成したい最終状態を1〜2文で記載]
+
+## Constraints
+- \`any\` / \`@ts-ignore\` でエラーを握り潰さないこと
+- 既存テストをスキップ・削除してグリーンにしないこと
+
+## Completion Evidence (Verification)
+以下すべてが exit code 0 で通過した実行ログを完了証拠として提示すること：
+1. 型チェック（例: \`npm run type-check\`）
+2. Lint（例: \`npx eslint .\`）
+3. ユニットテスト全件（例: \`npm run test:unit -- --run\`）
+4. 本番ビルド（例: \`npm run build\`）`,
+    quickPromptNote: 'Goal の1行だけ埋めて即実行',
     fields: [
       {
         key: 'goal',
@@ -360,8 +417,8 @@ export const agyDebugAndVerificationTemplates: PromptTemplate[] = [
     presets: [
       {
         id: 'default',
-        label: 'レガシー設定の完全SSOT移行＆全テストグリーン達成',
-        description: '客観的な完了ゲートを定めて自律完遂させる /goal 実例',
+        label: 'SSOT移行＆全テストグリーン達成の記入例',
+        description: '客観的な完了ゲートを定めて自律完遂させる /goal 例',
         values: {
           goal: '散在しているルート・ストア・設定ファイルのカテゴリ定義を単一レジストリ（SSOT）へ統合し、すべての型チェック・lint・単体テスト・ビルドがエラー0で通る状態まで完遂してください。',
           scope:

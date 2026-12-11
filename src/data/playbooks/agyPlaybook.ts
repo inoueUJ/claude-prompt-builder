@@ -218,32 +218,34 @@ export const agyPlaybook: PlatformPlaybook = {
       id: 'agy-1toN-customization',
       order: 2,
       phase: 'one-to-n',
-      title: '既存の Rules・Skills を整備する（旧 .agents/workflows があれば移行）',
+      title: '既存の Rules・Skills を棚卸し＆引き算整備する（旧 Workflows は移行）',
       summary:
-        'AGENTS.md や .agents/rules/*.md（4種 trigger）・.agents/skills/ を実態に合わせて整備します。旧 IDE Workflows（.agents/workflows/*.md）が残っていれば /migrate-workflows で Skills へ移行します。',
+        'AGENTS.md（公式上限 24 KB・実務目安200行未満）や .agents/rules/*.md を実態に合わせてスリム化し、旧 .agents/workflows/*.md があれば /migrate-workflows で Skills へ移行します。',
       whyItMatters:
-        '旧単一MD形式の IDE Workflows は公式非推奨（Deprecated）となっており、Progressive Disclosure 対応の Skills へ移行することでトークン効率と精度が上がります。',
+        'ETH Zurich 研究では過剰なリポ概要の自動生成がコスト+20%超・成功率低下を招くと報告されています。非標準の最小要件だけ残し、領域別ルールは trigger: glob へ逃がすのが鉄則です。',
       commands: ['/migrate-workflows'],
       artifacts: ['AGENTS.md', '.agents/rules/*.md', '.agents/skills/<name>/SKILL.md'],
       checklist: [
-        'リポジトリ実態（package.json / テスト / lint）を読ませてから AGENTS.md を更新する',
-        '特定領域のルールは trigger: glob で必要時のみ読み込ませる',
+        '既存の AGENTS.md / .agents/rules/ から自明な概要・古いコマンド・ルール衝突を削る',
+        '特定領域のルールは trigger: glob へ分離し、1ファイル 24 KB（実務目安200行）内に収める',
         '旧 .agents/workflows/*.md は /migrate-workflows で SKILL.md へ移行する',
       ],
-      relatedPromptIds: ['agy-rules-setup', 'agy-skill-authoring'],
+      pitfall: 'リポジトリのディレクトリ構成を丸ごと LLM に自動生成させて AGENTS.md へ貼るのは、コスト増と注意分散を招くアンチパターンです。',
+      primaryPromptId: 'agy-harness-audit',
+      relatedPromptIds: ['agy-harness-audit', 'agy-rules-setup', 'agy-skill-authoring'],
       citations: [
+        {
+          title: 'Rules | Google Antigravity Docs',
+          url: 'https://antigravity.google/docs/rules/',
+          section: 'Size limits / Rule activation modes',
+          claim: '1ファイル上限 24 KB（超過分切り詰め）・共有予算 20,000 tokens・4種 trigger の公式仕様。',
+          verifiedAt: VERIFIED_DATE,
+        },
         {
           title: 'Workflows to skills migration | Google Antigravity Docs',
           url: 'https://antigravity.google/docs/migration/workflows-to-skills/',
           section: 'Overview',
           claim: '非推奨の旧 IDE Workflows から Agent Skills（SKILL.md）への移行手順と /migrate-workflows を提供。',
-          verifiedAt: VERIFIED_DATE,
-        },
-        {
-          title: 'Customization discovery | Google Antigravity Docs',
-          url: 'https://antigravity.google/docs/customization-discovery/',
-          section: 'Where Antigravity looks',
-          claim: 'Workspace（.agents/, AGENTS.md, GEMINI.md）と Personal（~/.gemini/config/）の探索仕様を定義。',
           verifiedAt: VERIFIED_DATE,
         },
       ],
@@ -252,17 +254,19 @@ export const agyPlaybook: PlatformPlaybook = {
       id: 'agy-1toN-mode-select',
       order: 3,
       phase: 'one-to-n',
-      title: '改修規模に応じて実行モード・コマンドを正しく使い分ける',
+      title: 'Single Agent First で改修規模に応じたモード・コマンドを使い分ける',
       summary:
-        '局所修正は Fast Mode、複数ファイル設計は Planning Mode / Orchestrator、難解バグは /boost、長期完遂は /goal、ファイル境界が独立した並列作業は /swarm（Worktree 分離可）を選びます。',
+        '基本は単一エージェント＋Skills（局所修正は Fast Mode、複数ファイルは Planning Mode）。難問デバッグは /boost、客観完了ゲート完遂は /goal、真に排他並列な作業のみ /swarm を選びます。',
       whyItMatters:
-        'すべてのタスクを単一モードで回すと「重い処理に Fast を使って破綻」や「軽い修正に過剰計画で遅延」が起きます。適切な武器選びが最速の近道です。',
+        '単純なタスクに過剰なループやマルチエージェントを使うと重複調査でコストが跳ね上がります（Single Agent First）。規模に合った最小の武器選びが最速です。',
       commands: ['/plan', '/goal', '/boost', '/swarm'],
       checklist: [
-        '1〜2ファイルの単純修正 → Fast Mode（CLI: accept-edits / default）',
-        '難解な競合状態・原因不明の性能障害 → /boost で深層反証解析',
-        '担当ファイルが重複しない複数作業 → /swarm（排他ファイル境界を明記）',
+        'まず単一エージェントで解けるか判断し、1〜2ファイル修正は Fast Mode を使う',
+        '原因不明の競合・性能障害は /boost、機械判定できる完了目標は /goal を選ぶ',
+        '担当ファイルが完全に独立した並列作業のときだけ /swarm（排他境界明記）を使う',
       ],
+      pitfall: '組織図をコピーしたような不要なマルチエージェントや必須のサブエージェント委任はコスト+55%増のアンチパターンです。',
+      primaryPromptId: 'agy-four-part-build',
       relatedPromptIds: ['agy-four-part-build', 'agy-boost-debug', 'agy-goal-autonomous', 'agy-swarm-parallel'],
       citations: [
         {
@@ -273,17 +277,10 @@ export const agyPlaybook: PlatformPlaybook = {
           verifiedAt: VERIFIED_DATE,
         },
         {
-          title: 'Boost deep reasoning (/boost) | Google Antigravity Docs',
-          url: 'https://antigravity.google/docs/boost/',
-          section: 'Overview',
-          claim: '難解なデバッグや高難度リファクタ向けに深層推論・反証ループを回す /boost コマンド。',
-          verifiedAt: VERIFIED_DATE,
-        },
-        {
-          title: 'Goal command (/goal) | Google Antigravity Docs',
-          url: 'https://antigravity.google/docs/commands/goal/',
-          section: 'Overview',
-          claim: '客観的な完了証拠（テスト通過・ビルドエラー0等）に向けて複数ステップを自律完遂する /goal。',
+          title: 'How to Build Durable Agentic Systems with Google Antigravity',
+          url: 'https://cloud.google.com/blog/topics/developers-practitioners/how-to-build-durable-agentic-systems-with-google-antigravity-from-instructions-to-loops',
+          section: 'Scale the harness to the task (5 levels)',
+          claim: 'Simple question から System までタスク規模に応じ、単純タスクへ過剰なループや複雑機構を持ち込まない設計指針。',
           verifiedAt: VERIFIED_DATE,
         },
       ],
@@ -303,6 +300,7 @@ export const agyPlaybook: PlatformPlaybook = {
         'UI影響がある場合は /browser でデスクトップ・モバイル幅とコンソールエラー0を確認する',
         '敵対レビュープロンプトで差分・設計書の死角を洗い出す',
       ],
+      primaryPromptId: 'pr-adversarial-review',
       relatedPromptIds: ['pr-adversarial-review', 'agy-browser-ui-verify', 'plan-adversarial-review'],
       citations: [
         {
@@ -325,18 +323,20 @@ export const agyPlaybook: PlatformPlaybook = {
       id: 'agy-1toN-improve',
       order: 5,
       phase: 'one-to-n',
-      title: '作業末に /learn で学びを還流し、例外ゼロ規約は Hooks へ',
+      title: '/learn で学びを還流し、定期棚卸し＋Hooks で環境を洗練させる',
       summary:
-        '既存プロジェクト特有の罠や繰り返し直す指摘を /learn で Rules / Skills に昇格させ、自動フォーマットや危険操作遮断など確定的ガードレールは .agents/hooks.json で強制します。',
+        '繰り返し直す罠は /learn で Rules / Skills に昇格させ、自動整形や危険操作遮断は .agents/hooks.json で確定制御。あわせて節目ごとに古い・衝突するルールを削る棚卸しも行います。',
       whyItMatters:
-        '人が都度レビューで直していた暗黙知をリポジトリ側の Rules / Skills / Hooks に定着させることで、長期運用の安定性が跳ね上がります。',
+        '足し算（/learn）と引き算（定期棚卸し）の両輪を回すことで、ルール衝突やコンテキスト肥大化を防ぎながら長期運用の安定性を高められます。',
       commands: ['/learn'],
       artifacts: ['.agents/rules/*.md', '.agents/skills/<name>/SKILL.md', '.agents/hooks.json'],
       checklist: [
         'セッション末に /learn で今回の教訓を proposal 化し、粒度を精査して保存する',
         '自動整形や禁止コマンド遮断など例外ゼロの制約は .agents/hooks.json で確定的制御する',
+        '定期的に Rules / Skills の棚卸し監査を行い、重複・衝突・陳腐化した記述を削る',
       ],
-      relatedPromptIds: ['agy-learn-capture', 'agy-rules-setup'],
+      primaryPromptId: 'agy-learn-capture',
+      relatedPromptIds: ['agy-learn-capture', 'agy-harness-audit', 'agy-rules-setup'],
       citations: [
         {
           title: 'Learn command (/learn) | Google Antigravity Docs',

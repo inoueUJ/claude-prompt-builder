@@ -22,9 +22,9 @@ import {
   isValidPlatform,
 } from '@/data/registry'
 import { evaluatePrompt } from '@/evaluators'
-import { renderPrompt } from '@/renderers'
+import { canToggleFormat, renderPrompt, renderQuickPrompt } from '@/renderers'
 import { useBuilderStore } from '@/stores/builderStore'
-import type { PlatformId, PromptFieldDef } from '@/types/prompt'
+import type { OutputFormat, PlatformId, PromptFieldDef } from '@/types/prompt'
 
 const route = useRoute()
 const builderStore = useBuilderStore()
@@ -40,6 +40,22 @@ const counterpart = computed(() =>
   template.value ? getCounterpartTemplate(template.value) : undefined,
 )
 
+const backTarget = computed(() => {
+  if (route.query.from === 'playbook') {
+    const phase =
+      route.query.phase === 'one-to-n' ? 'one-to-n' : 'zero-to-one'
+    const step = typeof route.query.step === 'string' ? route.query.step : '1'
+    return {
+      to: { path: `/${platform.value}/playbook`, query: { phase, step } },
+      label: `ワークフロー Step ${step} へ戻る`,
+    }
+  }
+  return {
+    to: `/${platform.value}/prompts`,
+    label: 'プロンプト集へ',
+  }
+})
+
 const confirmReset = ref(false)
 const activeSectionTab = ref<string>('all')
 const showAdvancedFields = ref(false)
@@ -51,11 +67,8 @@ watch(
     activeSectionTab.value = 'all'
     showAdvancedFields.value = false
     if (tpl) {
-      const draft = builderStore.getDraft(tpl)
-      const isAllEmpty = Object.values(draft).every((v) => !v.trim())
-      if (isAllEmpty && tpl.presets[0]) {
-        builderStore.applyPreset(tpl, tpl.presets[0])
-      }
+      // Ensure clean empty draft (respecting select defaults) — never force fake demo content!
+      builderStore.getDraft(tpl)
     }
   },
   { immediate: true },
@@ -64,8 +77,7 @@ watch(
 /**
  * Primary-Input-First split:
  * Surface the fields users actually paste/edit first (input, goal, scope, main commands/content),
- * and tuck pre-filled boilerplate fields (role, constraints, output_format, optional tuning)
- * into a 1-click collapsible "詳細設定（事前設定済み）" accordion.
+ * and tuck optional tuning fields into a collapsible accordion.
  */
 const PRIMARY_ROLES = new Set(['input', 'goal', 'scope'])
 const PRIMARY_KEYS = new Set([
@@ -84,12 +96,13 @@ const PRIMARY_KEYS = new Set([
   'design_doc',
   'target_diff',
   'spec_or_intent',
+  'target_assets',
+  'audit_focus',
 ])
 
 const splitFields = computed<{ primary: PromptFieldDef[]; advanced: PromptFieldDef[] }>(() => {
   if (!template.value) return { primary: [], advanced: [] }
   const all = template.value.fields
-  // Keep small forms (<= 4 fields) flat so users see all 4 essential parts immediately
   if (all.length <= 4) {
     return { primary: all, advanced: [] }
   }
@@ -97,7 +110,6 @@ const splitFields = computed<{ primary: PromptFieldDef[]; advanced: PromptFieldD
   const primary: PromptFieldDef[] = []
   const advanced: PromptFieldDef[] = []
 
-  // Prioritize 'input' fields first so users pasting design docs/logs see the paste box immediately
   const ordered = [...all].sort((a, b) => {
     const aInput = a.qualityRole === 'input' ? 0 : 1
     const bInput = b.qualityRole === 'input' ? 0 : 1
@@ -106,6 +118,7 @@ const splitFields = computed<{ primary: PromptFieldDef[]; advanced: PromptFieldD
 
   for (const field of ordered) {
     const isPrimary =
+      field.required ||
       PRIMARY_KEYS.has(field.key) ||
       (field.qualityRole ? PRIMARY_ROLES.has(field.qualityRole) : false)
     if (isPrimary) {
@@ -132,10 +145,50 @@ const prefixEnabled = computed({
   },
 })
 
+const supportsFormatToggle = computed(() =>
+  template.value ? canToggleFormat(template.value) : false,
+)
+
+const outputFormat = computed<OutputFormat>({
+  get: () => (template.value ? builderStore.getOutputFormat(template.value) : 'markdown'),
+  set: (val: OutputFormat) => {
+    if (template.value) builderStore.setOutputFormat(template.value, val)
+  },
+})
+
+const formatRationale = computed(() => {
+  const tpl = template.value
+  if (!tpl) return ''
+  if (tpl.formatPolicy === 'fixed-md') {
+    return '設定ファイル仕様（Markdown＋YAML frontmatter）のため Markdown 固定です。'
+  }
+  if (tpl.formatPolicy === 'xml-recommended') {
+    return '複数文書・例示・生設計書の構造衝突を防ぐため XML 推奨です（最新モデルの記法差自体は縮小しています）。'
+  }
+  return '最新モデルでは MD / XML の基本性能差は小。本文に # 見出し付き資料を貼る場合は XML 切替が安全です。'
+})
+
+const hasSubstantiveInput = computed(() => {
+  if (!template.value) return false
+  return template.value.fields.some((f) => {
+    if (f.type === 'select') return false
+    return (currentDraft.value[f.key] ?? '').trim().length > 0
+  })
+})
+
 const renderedOutput = computed(() => {
-  if (!template.value) return { primary: '' }
+  if (!template.value || !hasSubstantiveInput.value) return { primary: '' }
   return renderPrompt(template.value, currentDraft.value, {
     prefixCommandEnabled: prefixEnabled.value,
+    format: outputFormat.value,
+  })
+})
+
+const quickFallbackText = computed(() => {
+  if (!template.value) return ''
+  return renderQuickPrompt(template.value, {
+    prefixCommandEnabled: prefixEnabled.value,
+    format: outputFormat.value,
   })
 })
 
@@ -151,6 +204,15 @@ const evaluation = computed(() => {
   if (!template.value) {
     return { score: 0, grade: 'C' as const, summary: '', checks: [] }
   }
+  if (!hasSubstantiveInput.value) {
+    return {
+      score: 0,
+      grade: 'C' as const,
+      summary:
+        '左のフォームに入力するか「記入例を挿入」を押すと、公式基準とハーネスアンチパターン観点で診断します。',
+      checks: [],
+    }
+  }
   return evaluatePrompt(template.value, currentDraft.value, renderedOutput.value)
 })
 
@@ -163,7 +225,6 @@ const shouldUseTextarea = (field: PromptFieldDef): boolean => {
   if (field.type === 'textarea') return true
   if (field.type === 'text') {
     const val = template.value ? builderStore.getFieldValue(template.value, field.key) : ''
-    // Prevent horizontal clipping on long Japanese text values (e.g. role descriptions)
     return val.length > 32
   }
   return false
@@ -207,9 +268,9 @@ const handleReset = () => {
       <!-- Compact Unified Context Header -->
       <header class="context-bar surface-card">
         <div class="context-top">
-          <router-link :to="`/${platform}/prompts`" class="back-link">
+          <router-link id="builder-back-link" :to="backTarget.to" class="back-link">
             <ArrowLeft :size="14" />
-            <span>プロンプト集へ</span>
+            <span>{{ backTarget.label }}</span>
           </router-link>
 
           <div class="context-right-actions">
@@ -254,22 +315,23 @@ const handleReset = () => {
         </div>
       </header>
 
-      <!-- Two-Pane Builder -->
+      <!-- Two-Pane Builder Studio -->
       <div class="builder-grid">
-        <!-- Left Pane: Primary-Input-First Dynamic Form -->
+        <!-- Left Pane: Clean Dynamic Form (No Forced Fake Demo Auto-Fill) -->
         <section class="form-pane surface-card" aria-label="プロンプト入力フォーム">
           <div class="pane-head">
-            <h2>1. ここだけ書き換えて使う</h2>
+            <h2>1. 必要な項目だけ入力（任意欄は空でOK）</h2>
             <div class="pane-actions">
               <button
                 v-for="(preset, idx) in template.presets"
+                :id="idx === 0 ? 'insert-example-preset' : `insert-example-preset-${idx}`"
                 :key="preset.id"
                 type="button"
                 class="ap-btn ap-btn-secondary ap-btn-sm"
                 @click="handleApplyPreset(idx)"
               >
                 <Sparkles :size="13" />
-                <span>{{ template.presets.length > 1 ? preset.label : 'サンプル挿入' }}</span>
+                <span>{{ template.presets.length > 1 ? preset.label : '記入例を挿入' }}</span>
               </button>
 
               <button
@@ -339,7 +401,7 @@ const handleReset = () => {
             </div>
           </div>
 
-          <!-- Collapsible Pre-filled Advanced Options -->
+          <!-- Collapsible Optional Fields -->
           <div v-if="splitFields.advanced.length" class="advanced-section">
             <button
               id="toggle-advanced-fields"
@@ -349,7 +411,7 @@ const handleReset = () => {
               @click="showAdvancedFields = !showAdvancedFields"
             >
               <SlidersHorizontal :size="14" />
-              <span>詳細オプション（事前設定済み・{{ splitFields.advanced.length }}項目）</span>
+              <span>任意オプション（未入力でOK・{{ splitFields.advanced.length }}項目）</span>
               <ChevronUp v-if="showAdvancedFields" :size="15" class="adv-chevron" />
               <ChevronDown v-else :size="15" class="adv-chevron" />
             </button>
@@ -398,7 +460,7 @@ const handleReset = () => {
           </div>
         </section>
 
-        <!-- Right Pane: Preview, Quality, Tips, Citations -->
+        <!-- Right Pane: Preview, Format Toggle, Quality, Tips, Citations -->
         <section class="preview-pane" aria-label="生成結果と公式根拠">
           <div class="preview-card surface-card">
             <div class="pane-head">
@@ -406,13 +468,42 @@ const handleReset = () => {
                 <h2>2. 生成プロンプトをコピー</h2>
                 <span class="preview-stats">{{ charCount }} 文字 · {{ lineCount }} 行</span>
               </div>
-              <CopyButton
-                :text="activePreviewText"
-                label="プロンプトをコピー"
-                copied-label="コピー完了！"
-                variant="primary"
-              />
+
+              <div class="preview-head-actions">
+                <div
+                  v-if="supportsFormatToggle"
+                  class="fmt-segment"
+                  role="group"
+                  aria-label="出力記法切替"
+                >
+                  <button
+                    id="builder-format-md"
+                    type="button"
+                    :class="['fmt-btn', { 'fmt-btn-active': outputFormat === 'markdown' }]"
+                    @click="outputFormat = 'markdown'"
+                  >
+                    MD
+                  </button>
+                  <button
+                    id="builder-format-xml"
+                    type="button"
+                    :class="['fmt-btn', { 'fmt-btn-active': outputFormat === 'xml' }]"
+                    @click="outputFormat = 'xml'"
+                  >
+                    XML
+                  </button>
+                </div>
+
+                <CopyButton
+                  :text="activePreviewText || quickFallbackText"
+                  :label="activePreviewText ? 'プロンプトをコピー' : '即実行ベースをコピー'"
+                  copied-label="コピー完了！"
+                  variant="primary"
+                />
+              </div>
             </div>
+
+            <p class="format-rationale">{{ formatRationale }}</p>
 
             <div v-if="renderedOutput.targetFilePath" class="target-path-bar">
               <div class="target-path-left">
@@ -451,7 +542,25 @@ const handleReset = () => {
             <div class="code-output-wrap">
               <pre v-if="activePreviewText" class="code-output"><code>{{ activePreviewText }}</code></pre>
               <div v-else class="code-empty">
-                左のフォームに入力するか「サンプル挿入」を押すと、ここにプロンプトが生成されます。
+                <p>左のフォームに入力すると、ここにリアルタイムでプロンプトが生成されます。</p>
+                <div class="code-empty-actions">
+                  <button
+                    v-if="template.presets.length"
+                    type="button"
+                    class="ap-btn ap-btn-secondary ap-btn-sm"
+                    @click="handleApplyPreset(0)"
+                  >
+                    <Sparkles :size="13" />
+                    <span>記入例サンプルを挿入</span>
+                  </button>
+                  <CopyButton
+                    :text="quickFallbackText"
+                    label="即実行ベース文をそのままコピー"
+                    copied-label="コピー完了！"
+                    variant="primary"
+                    size="sm"
+                  />
+                </div>
               </div>
             </div>
 
@@ -481,8 +590,8 @@ const handleReset = () => {
           <span class="sticky-chars">{{ charCount }} 文字</span>
         </div>
         <CopyButton
-          :text="activePreviewText"
-          label="プロンプトをコピー"
+          :text="activePreviewText || quickFallbackText"
+          :label="activePreviewText ? 'プロンプトをコピー' : '即実行ベースをコピー'"
           copied-label="コピー完了！"
           variant="primary"
           size="sm"
@@ -574,6 +683,8 @@ const handleReset = () => {
 .preview-card,
 .tips-card {
   padding: 18px 20px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .preview-pane {
@@ -582,6 +693,8 @@ const handleReset = () => {
   gap: 14px;
   position: sticky;
   top: 72px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .preview-card {
@@ -632,6 +745,7 @@ const handleReset = () => {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
 }
 
 .field-label {
@@ -695,6 +809,7 @@ const handleReset = () => {
   background: var(--accent-soft);
   border: 1px solid var(--accent-border);
   flex-wrap: wrap;
+  min-width: 0;
 }
 
 .target-path-left {
@@ -704,16 +819,60 @@ const handleReset = () => {
   color: var(--accent-text);
   font-size: 0.8rem;
   font-weight: 600;
+  min-width: 0;
+  flex-wrap: wrap;
 }
 
 .target-path-code {
   font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 .section-tabs {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.preview-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.fmt-segment {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+  border-radius: 7px;
+  height: 28px;
+}
+
+.fmt-btn {
+  border: none;
+  background: transparent;
+  padding: 0 9px;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--ease-fast);
+}
+
+.fmt-btn-active {
+  background: var(--bg-surface);
+  color: var(--accent-text);
+  box-shadow: var(--shadow-xs);
+}
+
+.format-rationale {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  line-height: 1.5;
 }
 
 .code-output-wrap {
@@ -723,6 +882,8 @@ const handleReset = () => {
   padding: 14px 16px;
   max-height: 520px;
   overflow: auto;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .code-output {
@@ -735,9 +896,27 @@ const handleReset = () => {
 
 .code-empty {
   font-size: 0.82rem;
-  color: #9ba5b5;
+  color: #b4bece;
   text-align: center;
-  padding: 32px 12px;
+  padding: 28px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.code-empty-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.code-empty-actions > * {
+  max-width: 100%;
 }
 
 .tips-card {
@@ -800,11 +979,17 @@ const handleReset = () => {
   }
 
   .builder-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .preview-pane {
     position: static;
+  }
+
+  .form-pane,
+  .preview-card,
+  .tips-card {
+    padding: 16px;
   }
 
   .mobile-sticky-bar {

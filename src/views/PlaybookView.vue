@@ -8,23 +8,27 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Eye,
   FileCode2,
   FolderGit2,
   Rocket,
   ShieldCheck,
+  SlidersHorizontal,
   Sprout,
   Terminal,
 } from 'lucide-vue-next'
 import CitationList from '@/components/common/CitationList.vue'
 import CopyButton from '@/components/common/CopyButton.vue'
+import QuickPromptModal from '@/components/prompts/QuickPromptModal.vue'
 import { PLATFORMS } from '@/data/platforms'
 import {
   getPlaybookByPlatform,
   getTemplateById,
   isValidPlatform,
 } from '@/data/registry'
+import { renderQuickPrompt } from '@/renderers'
 import type { PlaybookPhase, PlaybookStep } from '@/types/playbook'
-import type { PlatformId } from '@/types/prompt'
+import type { PlatformId, PromptTemplate } from '@/types/prompt'
 
 const route = useRoute()
 const router = useRouter()
@@ -40,6 +44,7 @@ const playbook = computed(() => getPlaybookByPlatform(platform.value))
 const activePhase = ref<PlaybookPhase>('zero-to-one')
 const activeStepOrder = ref<number>(1)
 const showRationale = ref(false)
+const previewTemplate = ref<PromptTemplate | null>(null)
 
 watch(
   () => [route.params.platform, route.query.phase, route.query.step],
@@ -78,18 +83,49 @@ const selectPhase = (phase: PlaybookPhase) => {
   activePhase.value = phase
   activeStepOrder.value = 1
   showRationale.value = false
-  router.replace({ query: { phase } })
+  router.replace({ query: { phase, step: '1' } })
 }
 
 const selectStep = (order: number) => {
   activeStepOrder.value = order
   showRationale.value = false
+  router.replace({ query: { phase: activePhase.value, step: String(order) } })
 }
 
-const resolveRelatedPrompts = (ids: string[]) =>
-  ids
+const getStepPrompts = (step: PlaybookStep): {
+  primary: PromptTemplate | null
+  secondary: PromptTemplate[]
+} => {
+  const resolved = step.relatedPromptIds
     .map((id) => getTemplateById(platform.value, id))
-    .filter((t): t is NonNullable<typeof t> => Boolean(t))
+    .filter((t): t is PromptTemplate => Boolean(t))
+
+  if (resolved.length === 0) return { primary: null, secondary: [] }
+
+  const primary =
+    (step.primaryPromptId ? resolved.find((t) => t.id === step.primaryPromptId) : undefined) ??
+    resolved[0]
+  const secondary = resolved.filter((t) => t.id !== primary.id)
+  return { primary, secondary }
+}
+
+const activeStepPrompts = computed(() =>
+  activeStep.value ? getStepPrompts(activeStep.value) : { primary: null, secondary: [] },
+)
+
+const getQuickText = (tpl: PromptTemplate): string =>
+  renderQuickPrompt(tpl, { prefixCommandEnabled: true })
+
+const makeBuilderQuery = (step: PlaybookStep): Record<string, string> => ({
+  from: 'playbook',
+  phase: step.phase,
+  step: String(step.order),
+})
+
+const makeBuilderTo = (tpl: PromptTemplate, step: PlaybookStep) => ({
+  path: `/${platform.value}/prompts/${tpl.id}`,
+  query: makeBuilderQuery(step),
+})
 
 const goPrev = () => {
   if (activeStepOrder.value > 1) selectStep(activeStepOrder.value - 1)
@@ -170,7 +206,7 @@ const goNext = () => {
           <p class="detail-summary">{{ activeStep.summary }}</p>
         </div>
 
-        <!-- Primary Action Zone: Commands + Artifacts + Prompts (max 1 primary CTA) -->
+        <!-- Commands -->
         <div v-if="activeStep.commands?.length" class="terminal-box">
           <div class="terminal-head">
             <Terminal :size="13" />
@@ -207,18 +243,60 @@ const goNext = () => {
           </li>
         </ul>
 
-        <!-- Related Prompts: 1 primary CTA max, others secondary -->
-        <div v-if="resolveRelatedPrompts(activeStep.relatedPromptIds).length" class="prompt-row">
-          <router-link
-            v-for="(tpl, idx) in resolveRelatedPrompts(activeStep.relatedPromptIds)"
+        <!-- Step Quick-Run Prompt (Zero-Navigation 1-Click Copy + Optional Separate Builder) -->
+        <div v-if="activeStepPrompts.primary" class="quick-run-box">
+          <div class="qr-head">
+            <div class="qr-title-wrap">
+              <FileCode2 :size="14" class="qr-icon" />
+              <span class="qr-title">{{ activeStepPrompts.primary.shortTitle }}</span>
+              <span v-if="activeStepPrompts.primary.quickPromptNote" class="qr-note">
+                {{ activeStepPrompts.primary.quickPromptNote }}
+              </span>
+            </div>
+            <button
+              id="playbook-preview-prompt"
+              type="button"
+              class="qr-expand-btn"
+              @click="previewTemplate = activeStepPrompts.primary"
+            >
+              <Eye :size="13" />
+              <span>全文を見る</span>
+            </button>
+          </div>
+
+          <p class="qr-snippet">{{ getQuickText(activeStepPrompts.primary) }}</p>
+
+          <div class="qr-actions">
+            <CopyButton
+              :text="getQuickText(activeStepPrompts.primary)"
+              label="即コピー（編集不要）"
+              copied-label="コピー完了！"
+              variant="primary"
+              size="sm"
+            />
+            <router-link
+              id="playbook-customize-prompt"
+              :to="makeBuilderTo(activeStepPrompts.primary, activeStep)"
+              class="ap-btn ap-btn-secondary ap-btn-sm"
+            >
+              <SlidersHorizontal :size="13" />
+              <span>カスタマイズ</span>
+            </router-link>
+          </div>
+        </div>
+
+        <div v-if="activeStepPrompts.secondary.length" class="secondary-links-row">
+          <span class="secondary-label">他の関連テンプレ:</span>
+          <button
+            v-for="tpl in activeStepPrompts.secondary"
             :key="tpl.id"
-            :to="`/${platform}/prompts/${tpl.id}`"
-            :class="['ap-btn', 'ap-btn-sm', idx === 0 ? 'ap-btn-primary' : 'ap-btn-secondary']"
+            type="button"
+            class="secondary-link-btn"
+            @click="previewTemplate = tpl"
           >
-            <FileCode2 :size="14" />
             <span>{{ tpl.shortTitle }}</span>
-            <ArrowRight :size="13" />
-          </router-link>
+            <ArrowRight :size="12" />
+          </button>
         </div>
 
         <!-- Progressive Disclosure: Rationale, Pitfall, Official Citations -->
@@ -319,23 +397,63 @@ const goNext = () => {
             </li>
           </ul>
 
-          <div v-if="resolveRelatedPrompts(step.relatedPromptIds).length" class="prompt-row">
-            <router-link
-              v-for="(tpl, idx) in resolveRelatedPrompts(step.relatedPromptIds)"
-              :key="tpl.id"
-              :to="`/${platform}/prompts/${tpl.id}`"
-              :class="['ap-btn', 'ap-btn-sm', idx === 0 ? 'ap-btn-primary' : 'ap-btn-secondary']"
+          <div v-if="activeStepPrompts.primary" class="quick-run-box">
+            <div class="qr-head">
+              <div class="qr-title-wrap">
+                <FileCode2 :size="14" class="qr-icon" />
+                <span class="qr-title">{{ activeStepPrompts.primary.shortTitle }}</span>
+              </div>
+              <button
+                type="button"
+                class="qr-expand-btn"
+                @click="previewTemplate = activeStepPrompts.primary"
+              >
+                <Eye :size="13" />
+                <span>全文</span>
+              </button>
+            </div>
+            <p class="qr-snippet">{{ getQuickText(activeStepPrompts.primary) }}</p>
+            <div class="qr-actions">
+              <CopyButton
+                :text="getQuickText(activeStepPrompts.primary)"
+                label="即コピー"
+                copied-label="済"
+                variant="primary"
+                size="sm"
+              />
+              <router-link
+                :to="makeBuilderTo(activeStepPrompts.primary, step)"
+                class="ap-btn ap-btn-secondary ap-btn-sm"
+              >
+                <SlidersHorizontal :size="13" />
+                <span>カスタマイズ</span>
+              </router-link>
+            </div>
+          </div>
+
+          <div v-if="activeStepPrompts.secondary.length" class="secondary-links-row">
+            <span class="secondary-label">他:</span>
+            <button
+              v-for="tpl in activeStepPrompts.secondary"
+              :key="`m-sec-${tpl.id}`"
+              type="button"
+              class="secondary-link-btn"
+              @click="previewTemplate = tpl"
             >
-              <FileCode2 :size="14" />
               <span>{{ tpl.shortTitle }}</span>
-              <ArrowRight :size="13" />
-            </router-link>
+            </button>
           </div>
 
           <CitationList :citations="step.citations" />
         </div>
       </article>
     </div>
+
+    <QuickPromptModal
+      :template="previewTemplate"
+      :builder-query="activeStep ? makeBuilderQuery(activeStep) : undefined"
+      @close="previewTemplate = null"
+    />
   </div>
 </template>
 
@@ -629,10 +747,118 @@ const goNext = () => {
   flex-shrink: 0;
 }
 
-.prompt-row {
+.quick-run-box {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 8px;
+}
+
+.qr-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.qr-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.qr-icon {
+  color: var(--accent-text);
+  flex-shrink: 0;
+}
+
+.qr-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.qr-note {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--accent-text);
+  background: var(--bg-surface);
+  border: 1px solid var(--accent-border);
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+}
+
+.qr-expand-btn {
+  border: none;
+  background: transparent;
+  padding: 3px 6px;
+  border-radius: var(--radius-xs);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--accent-text);
+  cursor: pointer;
+}
+
+.qr-expand-btn:hover {
+  background: var(--bg-surface);
+}
+
+.qr-snippet {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-wrap;
+}
+
+.qr-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.secondary-links-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 0.77rem;
+}
+
+.secondary-label {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.secondary-link-btn {
+  border: none;
+  background: transparent;
+  padding: 2px 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent-text);
+  cursor: pointer;
+}
+
+.secondary-link-btn:hover {
+  text-decoration: underline;
 }
 
 .disclosure-wrap {

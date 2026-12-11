@@ -18,6 +18,8 @@ export interface PlaybookStep {
   checklist: string[]
   /** 失敗しやすい落とし穴（任意） */
   pitfall?: string
+  /** ステップ内で即コピー表示する主役プロンプトID（省略時は relatedPromptIds[0]） */
+  primaryPromptId?: string
   /** このステップで直結して使えるプロンプトテンプレートID */
   relatedPromptIds: string[]
   /** 一次根拠となる公式ドキュメント出典（1件以上必須） */

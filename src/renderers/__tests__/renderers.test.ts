@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { getTemplateById } from '@/data/registry'
-import { renderPrompt } from '../index'
+import { canToggleFormat, renderPrompt, renderQuickPrompt } from '../index'
 
 describe('Prompt Strategy Renderers', () => {
   it('places <documents> before <instructions> in claude-long-context', () => {
@@ -63,5 +63,53 @@ describe('Prompt Strategy Renderers', () => {
     expect(modularOut.targetFilePath).toBe('.agents/rules/vue-frontend.md')
     expect(modularOut.primary.startsWith('---')).toBe(true)
     expect(modularOut.primary).toContain('trigger: glob')
+  })
+
+  it('defaults interactive Claude & AGY templates to Markdown and supports clean XML toggling', () => {
+    const claudeTpl = getTemplateById('claude', 'code-adversarial-review')!
+    expect(canToggleFormat(claudeTpl)).toBe(true)
+    const claudeMd = renderPrompt(claudeTpl, claudeTpl.presets[0].values)
+    expect(claudeMd.primary).toContain('## Intent & Spec')
+    const claudeXml = renderPrompt(claudeTpl, claudeTpl.presets[0].values, { format: 'xml' })
+    expect(claudeXml.primary).toContain('<intent>')
+
+    const agyTpl = getTemplateById('agy', 'agy-four-part-build')!
+    expect(canToggleFormat(agyTpl)).toBe(true)
+    const agyXml = renderPrompt(agyTpl, agyTpl.presets[0].values, { format: 'xml' })
+    expect(agyXml.primary).toContain('<goal>')
+    expect(agyXml.primary).toContain('<verification>')
+  })
+
+  it('uses dynamic backtick fencing when raw Markdown design doc is toggled to Markdown mode', () => {
+    const tpl = getTemplateById('claude', 'design-doc-adversarial-review')!
+    expect(canToggleFormat(tpl)).toBe(true)
+    const rawDocWithFence = '# Architecture\n```ts\nconst x = 1\n```'
+    const mdOut = renderPrompt(
+      tpl,
+      { ...tpl.presets[0].values, design_doc: rawDocWithFence },
+      { format: 'markdown' },
+    )
+    // Longest backtick run in input is 3 -> dynamic fence must be 4 backticks
+    expect(mdOut.primary).toContain('````markdown')
+    expect(mdOut.primary).toContain('\n````')
+  })
+
+  it('locks asset templates to Markdown even if XML format is requested', () => {
+    const assetTpl = getTemplateById('claude', 'claude-md-setup')!
+    expect(canToggleFormat(assetTpl)).toBe(false)
+    const out = renderPrompt(assetTpl, assetTpl.presets[0].values, { format: 'xml' })
+    expect(out.primary).toContain('## Commands')
+    expect(out.primary).not.toContain('<commands>')
+  })
+
+  it('renders quickPrompt with optional prefix command and MD/XML conversion', () => {
+    const tpl = getTemplateById('agy', 'plan-grill-me')!
+    const withPrefix = renderQuickPrompt(tpl, { prefixCommandEnabled: true, format: 'markdown' })
+    expect(withPrefix.startsWith('/plan /grill-me')).toBe(true)
+    expect(withPrefix).toContain('## Goal')
+
+    const asXml = renderQuickPrompt(tpl, { prefixCommandEnabled: false, format: 'xml' })
+    expect(asXml.startsWith('/plan /grill-me')).toBe(false)
+    expect(asXml).toContain('<goal>')
   })
 })

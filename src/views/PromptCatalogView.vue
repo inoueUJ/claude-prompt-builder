@@ -2,22 +2,24 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
-  ArrowRight,
+  Eye,
   LayoutGrid,
   List,
   RotateCcw,
   Search,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
 } from 'lucide-vue-next'
 import CopyButton from '@/components/common/CopyButton.vue'
+import QuickPromptModal from '@/components/prompts/QuickPromptModal.vue'
 import { PLATFORMS } from '@/data/platforms'
 import {
   getCategoriesByPlatform,
   getTemplatesByPlatform,
   isValidPlatform,
 } from '@/data/registry'
-import { renderPrompt } from '@/renderers'
+import { renderQuickPrompt } from '@/renderers'
 import { useWorkspaceStore } from '@/stores/workspaceStore'
 import type { OutputArtifactKind, PlatformId, PromptTemplate } from '@/types/prompt'
 
@@ -36,6 +38,7 @@ const allTemplates = computed(() => getTemplatesByPlatform(platform.value))
 
 const selectedPhase = ref<'all' | '0→1' | '1→N'>('all')
 const viewMode = ref<'grid' | 'list'>('grid')
+const previewTemplate = ref<PromptTemplate | null>(null)
 
 watch(
   () => route.query,
@@ -54,8 +57,8 @@ watch(
 
 const searchPlaceholder = computed(() =>
   platform.value === 'claude'
-    ? '検索（例: 敵対レビュー, CLAUDE.md, Long Context）'
-    : '検索（例: /browser, /swarm, AGENTS.md, 敵対レビュー）',
+    ? '検索（例: 敵対レビュー, ハーネス棚卸し, CLAUDE.md, Long Context）'
+    : '検索（例: /browser, /swarm, 引き算監査, AGENTS.md, 敵対レビュー）',
 )
 
 const syncUrl = () => {
@@ -105,11 +108,8 @@ const hasActiveFilters = computed(
     selectedPhase.value !== 'all',
 )
 
-const getDefaultRenderedText = (tpl: PromptTemplate): string => {
-  const preset = tpl.presets[0]
-  if (!preset) return ''
-  return renderPrompt(tpl, preset.values, { prefixCommandEnabled: true }).primary
-}
+const getQuickRenderedText = (tpl: PromptTemplate): string =>
+  renderQuickPrompt(tpl, { prefixCommandEnabled: true })
 
 const getPrimaryTechBadge = (tpl: PromptTemplate): string | null => {
   if (tpl.agyGuidance?.recommendedCommands?.length) {
@@ -121,10 +121,12 @@ const getPrimaryTechBadge = (tpl: PromptTemplate): string | null => {
   if (tpl.claudeGuidance?.targetFilePathTemplate) {
     return tpl.claudeGuidance.targetFilePathTemplate === 'CLAUDE.md' ? 'CLAUDE.md' : 'SKILL.md'
   }
-  if (tpl.claudeGuidance?.structureLabel) {
-    return tpl.claudeGuidance.structureLabel.split('（')[0]
-  }
-  return null
+  if (tpl.renderer === 'claude-long-context') return 'Long Context'
+  if (tpl.renderer === 'claude-few-shot') return 'Few-shot'
+  if (tpl.renderer === 'claude-system-user') return 'System + User'
+  if (tpl.tags.includes('ハーネス設計')) return '引き算監査'
+  if (tpl.tags.includes('敵対レビュー')) return '敵対レビュー'
+  return tpl.tags[0] ?? null
 }
 
 const setCategory = (id: string) => {
@@ -157,7 +159,7 @@ const clearFilters = () => {
         <div>
           <span class="trust-sub">
             <ShieldCheck :size="13" />
-            <span>{{ platformMeta.name }} · 全テンプレート公式一次ドキュメント準拠</span>
+            <span>{{ platformMeta.name }} · 全テンプレート「そのまま即コピー」＆公式一次根拠付き</span>
           </span>
           <h1 class="page-title">
             実践プロンプト集
@@ -232,7 +234,7 @@ const clearFilters = () => {
         </div>
       </div>
 
-      <!-- Clean Wrapping Category Bar (No Awkward Mid-Word Clipping) -->
+      <!-- Clean Wrapping Category Bar -->
       <div class="category-strip" role="tablist" aria-label="カテゴリ">
         <button
           type="button"
@@ -253,15 +255,21 @@ const clearFilters = () => {
       </div>
     </header>
 
-    <!-- Grid View: Strictly 4 Visual Elements per Card (No Green Badge Inflation) -->
+    <!-- Grid View: Strictly 4 Visual Elements per Card, Run-First Actions -->
     <section v-if="filteredTemplates.length && viewMode === 'grid'" class="card-grid">
       <article v-for="tpl in filteredTemplates" :key="tpl.id" class="prompt-card surface-card">
-        <!-- Element 1: Title (+ exception-only Popular pill) -->
+        <!-- Element 1: Title (opens Quick View Modal) + exception-only Popular pill -->
         <div class="card-title-row">
           <h2 class="card-title">
-            <router-link :to="`/${platform}/prompts/${tpl.id}`" class="card-title-link">
-              {{ tpl.shortTitle }}
-            </router-link>
+            <button
+              :id="`preview-prompt-${tpl.id}`"
+              type="button"
+              class="card-title-btn"
+              @click="previewTemplate = tpl"
+            >
+              <span>{{ tpl.shortTitle }}</span>
+              <Eye :size="13" class="title-eye" aria-hidden="true" />
+            </button>
           </h2>
           <span
             v-if="tpl.provenance === 'popular-with-official-principles'"
@@ -276,40 +284,41 @@ const clearFilters = () => {
         <!-- Element 2: Concise 2-Line Summary -->
         <p class="card-summary">{{ tpl.summary }}</p>
 
-        <!-- Element 3 & 4: Single Primary Chip + Clean Action Bar -->
+        <!-- Element 3 & 4: Single Primary Chip + Run-First Action Bar -->
         <div class="card-footer">
           <span v-if="getPrimaryTechBadge(tpl)" class="key-chip">
             {{ getPrimaryTechBadge(tpl) }}
           </span>
           <div class="card-actions">
             <CopyButton
-              :text="getDefaultRenderedText(tpl)"
+              :text="getQuickRenderedText(tpl)"
               label="即コピー"
               copied-label="済"
-              variant="secondary"
+              variant="primary"
               size="sm"
             />
             <router-link
               :id="`open-builder-${tpl.id}`"
               :to="`/${platform}/prompts/${tpl.id}`"
-              class="ap-btn ap-btn-primary ap-btn-sm"
+              class="ap-btn ap-btn-secondary ap-btn-sm"
+              title="フォームで詳細にカスタマイズ"
             >
+              <SlidersHorizontal :size="12" />
               <span>編集</span>
-              <ArrowRight :size="13" />
             </router-link>
           </div>
         </div>
       </article>
     </section>
 
-    <!-- Compact List View (Effortless Browsing at 30-60+ Templates) -->
+    <!-- Compact List View -->
     <section v-else-if="filteredTemplates.length && viewMode === 'list'" class="list-wrap surface-card">
       <article v-for="tpl in filteredTemplates" :key="`list-${tpl.id}`" class="list-row">
         <div class="list-main">
           <div class="list-title-row">
-            <router-link :to="`/${platform}/prompts/${tpl.id}`" class="list-title">
+            <button type="button" class="list-title-btn" @click="previewTemplate = tpl">
               {{ tpl.shortTitle }}
-            </router-link>
+            </button>
             <span v-if="getPrimaryTechBadge(tpl)" class="key-chip">
               {{ getPrimaryTechBadge(tpl) }}
             </span>
@@ -325,18 +334,18 @@ const clearFilters = () => {
 
         <div class="card-actions">
           <CopyButton
-            :text="getDefaultRenderedText(tpl)"
+            :text="getQuickRenderedText(tpl)"
             label="即コピー"
             copied-label="済"
-            variant="secondary"
+            variant="primary"
             size="sm"
           />
           <router-link
             :to="`/${platform}/prompts/${tpl.id}`"
-            class="ap-btn ap-btn-primary ap-btn-sm"
+            class="ap-btn ap-btn-secondary ap-btn-sm"
           >
+            <SlidersHorizontal :size="12" />
             <span>編集</span>
-            <ArrowRight :size="13" />
           </router-link>
         </div>
       </article>
@@ -348,6 +357,8 @@ const clearFilters = () => {
         すべてのフィルタをリセット
       </button>
     </div>
+
+    <QuickPromptModal :template="previewTemplate" @close="previewTemplate = null" />
   </div>
 </template>
 
@@ -501,6 +512,8 @@ const clearFilters = () => {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
+  max-width: 100%;
   transition:
     border-color var(--ease-fast),
     box-shadow var(--ease-fast);
@@ -516,16 +529,43 @@ const clearFilters = () => {
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
+  min-width: 0;
 }
 
 .card-title {
   font-size: 0.98rem;
   line-height: 1.38;
+  min-width: 0;
 }
 
-.card-title-link:hover {
+.card-title-btn {
+  border: none;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  font: inherit;
+  color: var(--text-primary);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+}
+
+.card-title-btn:hover {
   color: var(--accent-text);
   text-decoration: underline;
+}
+
+.title-eye {
+  color: var(--text-muted);
+  opacity: 0.7;
+  flex-shrink: 0;
+}
+
+.card-title-btn:hover .title-eye {
+  color: var(--accent-text);
+  opacity: 1;
 }
 
 .popular-tag {
@@ -557,6 +597,7 @@ const clearFilters = () => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
   padding-top: 10px;
   border-top: 1px solid var(--border-subtle);
@@ -570,7 +611,7 @@ const clearFilters = () => {
   background: var(--accent-soft);
   padding: 3px 8px;
   border-radius: var(--radius-xs);
-  max-width: 145px;
+  max-width: 130px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -618,13 +659,18 @@ const clearFilters = () => {
   flex-wrap: wrap;
 }
 
-.list-title {
+.list-title-btn {
+  border: none;
+  background: transparent;
+  padding: 0;
+  text-align: left;
   font-size: 0.92rem;
   font-weight: 700;
   color: var(--text-primary);
+  cursor: pointer;
 }
 
-.list-title:hover {
+.list-title-btn:hover {
   color: var(--accent-text);
   text-decoration: underline;
 }

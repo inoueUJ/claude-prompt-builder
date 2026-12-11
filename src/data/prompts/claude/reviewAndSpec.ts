@@ -14,13 +14,21 @@ export const claudeReviewAndSpecTemplates: PromptTemplate[] = [
     difficulty: 'beginner',
     artifactKind: 'prompt',
     provenance: 'official',
+    formatPolicy: 'flexible-md',
     renderer: 'claude-xml',
     counterpartId: { platform: 'agy', id: 'plan-grill-me' },
     claudeGuidance: {
-      structureLabel: 'XML構造化（インタビュー駆動）',
+      structureLabel: 'Markdown 既定（XML 切替可）',
       recommendedEffort: 'high',
       adaptiveThinkingNote: '要件の抜け漏れ検出に Adaptive Thinking（effort: high）が有効です。',
     },
+    quickPrompt: `今はコードを書かないでください。これから作りたい機能の仕様を固めるインタビューを行ってください。
+
+## 進め方
+1. まず目的・対象ユーザー・今回やらないこと（Non-goals）を私に確認してください。
+2. 1ターンにつき質問は3問以内とし、可能な限り推奨案付きの選択肢（A/B/C）で尋ねてください。
+3. エッジケース・失敗時の挙動・受け入れ検証基準まで合意できたら、実装に使える SPEC.md 形式でまとめてください。`,
+    quickPromptNote: '編集不要・そのまま貼付OK（質問から開始）',
     fields: [
       {
         key: 'context',
@@ -29,6 +37,7 @@ export const claudeReviewAndSpecTemplates: PromptTemplate[] = [
         group: 'ゴールと前提',
         required: true,
         outputTag: 'context',
+        outputHeading: 'Context',
         qualityRole: 'context',
         placeholder: '作りたいアプリや機能の概要、対象ユーザー、解決したい課題',
         helpText: '背景（Why）を先に伝えると、的確な掘り下げ質問が返ってきます。',
@@ -39,6 +48,7 @@ export const claudeReviewAndSpecTemplates: PromptTemplate[] = [
         type: 'textarea',
         group: 'ゴールと前提',
         outputTag: 'constraints',
+        outputHeading: 'Constraints',
         qualityRole: 'constraints',
         placeholder: '技術スタック、予算、納期、使わないもの等',
       },
@@ -49,6 +59,7 @@ export const claudeReviewAndSpecTemplates: PromptTemplate[] = [
         group: '進行ルール',
         required: true,
         outputTag: 'instructions',
+        outputHeading: 'Instructions',
         qualityRole: 'instructions',
         placeholder: '1回につき質問を3問以内に絞り、合意できたら SPEC.md を出力する等',
       },
@@ -58,6 +69,7 @@ export const claudeReviewAndSpecTemplates: PromptTemplate[] = [
         type: 'textarea',
         group: '出力形式',
         outputTag: 'output_format',
+        outputHeading: 'Output Format',
         qualityRole: 'output_format',
         placeholder: '目的・Non-goals・ユーザーフロー・データモデル・エラー処理・検証基準',
       },
@@ -65,8 +77,8 @@ export const claudeReviewAndSpecTemplates: PromptTemplate[] = [
     presets: [
       {
         id: 'default',
-        label: '新規Webアプリ機能の仕様策定',
-        description: '0→1で新規機能を作る前のインタビュー＆SPEC.md生成テンプレート',
+        label: '新規Webアプリ機能の記入例',
+        description: '0→1で新規機能を作る前のインタビュー＆SPEC.md生成例',
         values: {
           context:
             'チーム内で利用する社内ナレッジ検索ツールに「タグ別の更新通知機能」を追加したい。メンバーが重要な仕様変更を見落とす課題がある。',
@@ -113,14 +125,32 @@ export const claudeReviewAndSpecTemplates: PromptTemplate[] = [
     artifactKind: 'prompt',
     provenance: 'popular-with-official-principles',
     provenanceNote:
-      '人気実践パターン（Red-Team / Pre-mortem レビュー）を、Claude 公式の XML分離・明確な報告基準・根拠引用原則で構造化。',
+      '人気実践パターン（Red-Team / Pre-mortem レビュー）を、生 Markdown 設計書貼付時の構造衝突を防ぐ XML 境界と明確な報告基準で構造化。',
+    formatPolicy: 'xml-recommended',
     renderer: 'claude-xml',
     counterpartId: { platform: 'agy', id: 'plan-adversarial-review' },
     claudeGuidance: {
-      structureLabel: 'XML構造化（批判的レビュー）',
+      structureLabel: 'XML 推奨（生設計書の境界衝突を防止）',
       recommendedEffort: 'xhigh',
       adaptiveThinkingNote: '設計の盲点や障害シナリオの網羅に高めの effort が効果的です。',
     },
+    quickPrompt: `<design_document>
+[ここに設計書・SPEC.md・PRD の本文を貼り付け]
+</design_document>
+
+<instructions>
+本番運用とセキュリティ監査の経験が豊富な敵対的レビュアーとして、この設計を承認する前に「本番で壊れる理由」を網羅的に洗い出してください。
+1. 暗黙の危険な前提（冪等性・重複・順序逆転・タイムアウト等）
+2. 障害時のデータ不整合・リカバリ欠如
+3. 認証・認可・入力検証などのセキュリティ欠陥
+4. Pre-mortem：半年後に大障害が起きたとしたら最も可能性が高い原因トップ3
+</instructions>
+
+<constraints>
+- お世辞や文体指摘は省き、設計書内の記述を根拠として引用すること
+- 設計書に記載がなく判断できない事項は推測せず「確認が必要な未定義事項」として列挙すること
+</constraints>`,
+    quickPromptNote: '設計書本文を貼るだけで即実行',
     fields: [
       {
         key: 'role',
@@ -129,6 +159,7 @@ export const claudeReviewAndSpecTemplates: PromptTemplate[] = [
         group: 'レビュー設定',
         required: true,
         outputTag: 'role',
+        outputHeading: 'Reviewer Role',
         qualityRole: 'context',
         placeholder: 'プロダクション障害対応とセキュリティ監査の経験豊富なシニアアーキテクト',
       },
@@ -139,6 +170,7 @@ export const claudeReviewAndSpecTemplates: PromptTemplate[] = [
         group: 'レビュー対象',
         required: true,
         outputTag: 'design_document',
+        outputHeading: 'Design Document',
         qualityRole: 'input',
         rows: 5,
         placeholder: '設計書・アーキテクチャ案・SPEC.md の本文や抜粋を貼り付け',
@@ -150,6 +182,7 @@ export const claudeReviewAndSpecTemplates: PromptTemplate[] = [
         group: 'レビュー設定',
         required: true,
         outputTag: 'instructions',
+        outputHeading: 'Review Criteria',
         qualityRole: 'instructions',
         placeholder: '前提の穴、障害時の挙動、セキュリティ、データ整合性、スケール限界、運用コスト',
       },
@@ -159,6 +192,7 @@ export const claudeReviewAndSpecTemplates: PromptTemplate[] = [
         type: 'textarea',
         group: '制約・出力',
         outputTag: 'constraints',
+        outputHeading: 'Constraints',
         qualityRole: 'constraints',
         placeholder: 'お世辞や表現の細かい指摘は省き、根拠と具体的な修正案を必ず添える',
       },
@@ -168,6 +202,7 @@ export const claudeReviewAndSpecTemplates: PromptTemplate[] = [
         type: 'textarea',
         group: '制約・出力',
         outputTag: 'output_format',
+        outputHeading: 'Output Format',
         qualityRole: 'output_format',
         placeholder: '致命度（Blocker / High / Medium）別の指摘表＋Pre-mortem（半年後に失敗するシナリオ3つ）',
       },
@@ -175,8 +210,8 @@ export const claudeReviewAndSpecTemplates: PromptTemplate[] = [
     presets: [
       {
         id: 'default',
-        label: 'アーキテクチャ設計書の敵対レビュー',
-        description: '実装前に設計の致命的欠陥と運用リスクを洗い出すテンプレート',
+        label: 'アーキテクチャ設計書の敵対レビュー記入例',
+        description: '実装前に設計の致命的欠陥と運用リスクを洗い出す例',
         values: {
           role: '大規模本番運用とセキュリティ監査の経験が豊富なシニアスタッフエンジニア（敵対的レビュアー）',
           design_doc:
@@ -191,7 +226,7 @@ export const claudeReviewAndSpecTemplates: PromptTemplate[] = [
       },
     ],
     bestPracticeTips: [
-      '「設計書に記載がない事項は未定義事項として挙げる」と入れることで、Claude 公式のハルシネーション抑制原則が効きます。',
+      '貼り付ける設計書に `#` 見出しやコードブロックが含まれるため、構造衝突を防ぐ XML 形式を既定にしています（MD へも切替可）。',
       '曖昧に「重要なものだけ」と書かず「文体指摘は除外・設計判断に影響する問題を網羅」と明示すると Recall 低下を防げます。',
     ],
     citations: [
@@ -225,13 +260,26 @@ export const claudeReviewAndSpecTemplates: PromptTemplate[] = [
     provenance: 'official',
     provenanceNote:
       'Anthropic公式ブログの adversarial-review スキル思想と Claude Code 公式の Spec 突合レビュー＋Opus 4.8 Recall 対策を統合。',
+    formatPolicy: 'flexible-md',
     renderer: 'claude-xml',
     counterpartId: { platform: 'agy', id: 'pr-adversarial-review' },
     claudeGuidance: {
-      structureLabel: 'XML構造化（Fresh-Eyes 監査）',
+      structureLabel: 'Markdown 既定（XML 切替可）',
       recommendedEffort: 'high',
       adaptiveThinkingNote: '新しいセッション（/clear 後）または別サブエージェントで実行すると最も効果的です。',
     },
+    quickPrompt: `## Target
+現在のブランチ差分（\`git diff main...HEAD\` および未コミット変更）を、実装者の前提を信用しない敵対的コードレビュアーとして監査してください。今はファイルを編集せずレポートのみ返してください。
+
+## Review Focus
+1. 仕様漏れ・境界値・null/空配列・競合状態などの正確性バグ
+2. 認証・認可・インジェクション・機密情報漏洩などのセキュリティ欠陥
+3. 既存挙動の破壊（後方互換・型・エラー処理）と異常系テストの不足
+※ 純粋な命名の好みやスタイル指摘は除外し、不具合に繋がる問題を漏れなく報告すること。
+
+## Output Format
+各指摘に [Critical/High/Medium]・\`file:line\`・壊れるシナリオ・修正案を添え、最後に Approve / Request Changes を1行で判定してください。`,
+    quickPromptNote: '編集不要・そのまま貼付OK（現在の git diff を監査）',
     fields: [
       {
         key: 'spec_or_intent',
@@ -240,6 +288,7 @@ export const claudeReviewAndSpecTemplates: PromptTemplate[] = [
         group: 'レビュー対象',
         required: true,
         outputTag: 'intent',
+        outputHeading: 'Intent & Spec',
         qualityRole: 'context',
         placeholder: 'このPR/変更が達成すべき仕様と、壊してはいけない既存挙動',
       },
@@ -250,6 +299,7 @@ export const claudeReviewAndSpecTemplates: PromptTemplate[] = [
         group: 'レビュー対象',
         required: true,
         outputTag: 'target',
+        outputHeading: 'Target Diff',
         qualityRole: 'input',
         placeholder: 'git diff main...HEAD を確認、または該当コードを貼り付け',
       },
@@ -260,6 +310,7 @@ export const claudeReviewAndSpecTemplates: PromptTemplate[] = [
         group: 'レビュー方針',
         required: true,
         outputTag: 'instructions',
+        outputHeading: 'Review Criteria',
         qualityRole: 'instructions',
         placeholder: 'バグ・エッジケース・競合・認可漏れ・テスト不足を根拠付きで網羅',
       },
@@ -269,6 +320,7 @@ export const claudeReviewAndSpecTemplates: PromptTemplate[] = [
         type: 'textarea',
         group: '出力形式',
         outputTag: 'output_format',
+        outputHeading: 'Output Format',
         qualityRole: 'output_format',
         placeholder: 'ファイル:行番号 / 深刻度 / 確信度 / 再現シナリオ / 修正案',
       },
@@ -276,8 +328,8 @@ export const claudeReviewAndSpecTemplates: PromptTemplate[] = [
     presets: [
       {
         id: 'default',
-        label: 'PR差分のFresh-Eyes敵対コードレビュー',
-        description: '実装後の差分を別コンテキストで厳しく監査するテンプレート',
+        label: 'PR差分のFresh-Eyes敵対コードレビュー記入例',
+        description: '実装後の差分を別コンテキストで厳しく監査する例',
         values: {
           spec_or_intent:
             'ユーザー招待API（POST /api/invitations）の追加。既存メンバーの権限昇格や期限切れトークンの再利用を確実に防ぐ必要がある。',
