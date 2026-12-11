@@ -13,7 +13,11 @@ import {
 import CopyButton from '@/components/common/CopyButton.vue'
 import { PLATFORMS } from '@/data/platforms'
 import { getCheatsheetByPlatform, isValidPlatform } from '@/data/registry'
-import type { CommandLifecycleStage } from '@/types/cheatsheet'
+import type {
+  AssetAdoptionTiming,
+  CommandFrequency,
+  CommandLifecycleStage,
+} from '@/types/cheatsheet'
 import type { PlatformId } from '@/types/prompt'
 
 const route = useRoute()
@@ -30,6 +34,7 @@ type SheetTab = 'commands' | 'files' | 'decisions' | 'deprecations'
 const activeTab = ref<SheetTab>('commands')
 const query = ref('')
 const selectedStage = ref<CommandLifecycleStage | 'all'>('all')
+const coreOnly = ref(false)
 
 watch(
   () => [route.params.platform, route.query.tab, route.query.q],
@@ -39,6 +44,7 @@ watch(
     }
     query.value = typeof qSearch === 'string' ? qSearch : ''
     selectedStage.value = 'all'
+    coreOnly.value = false
   },
   { immediate: true },
 )
@@ -51,17 +57,34 @@ const searchPlaceholder = computed(() =>
 
 const stageLabels: Record<CommandLifecycleStage | 'all', string> = {
   all: 'すべて',
-  setup: '初期セットアップ',
-  plan: '設計・計画',
-  execute: '実装・並列',
-  verify: '検証・出荷',
-  session: 'セッション・資産化',
+  setup: '1. 初期セットアップ',
+  plan: '2. 設計・計画',
+  execute: '3. 実装・並列',
+  verify: '4. 検証・出荷',
+  session: '5. セッション・資産化',
 }
+
+const frequencyLabels: Record<CommandFrequency, string> = {
+  core: '基本',
+  situational: '必要時のみ',
+  emergency: '脱線時のみ',
+}
+
+const adoptionTimingLabels: Record<AssetAdoptionTiming, string> = {
+  'start-here': 'まずこれ1つから',
+  'grow-later': '規模が育ったら',
+  'strict-only': '例外ゼロ規約が出たら',
+}
+
+const coreCommandCount = computed(
+  () => cheatsheet.value.commands.filter((item) => item.frequency === 'core').length,
+)
 
 const filteredCommands = computed(() => {
   const q = query.value.trim().toLowerCase()
   return cheatsheet.value.commands.filter((item) => {
     if (selectedStage.value !== 'all' && item.stage !== selectedStage.value) return false
+    if (coreOnly.value && item.frequency !== 'core') return false
     if (!q) return true
     return (
       item.command.toLowerCase().includes(q) ||
@@ -192,7 +215,21 @@ const folderTreePreview = computed(() => {
 
     <!-- Tab 1: Scannable 1-Command-Per-Row List -->
     <section v-if="activeTab === 'commands'" class="tab-panel">
-      <div class="stage-strip" role="group" aria-label="フェーズ絞り込み">
+      <div class="clarity-strip surface-card">
+        <p class="clarity-text">
+          <strong>全部覚える必要はありません：</strong>まずは「基本（{{ coreCommandCount }}件）」だけ押さえ、残りは必要な場面で引けば十分です。
+        </p>
+        <button
+          id="cheatsheet-core-only"
+          type="button"
+          :class="['ap-pill', { 'ap-pill-active': coreOnly }]"
+          @click="coreOnly = !coreOnly"
+        >
+          {{ coreOnly ? 'すべて表示に戻す' : `基本だけ表示 (${coreCommandCount})` }}
+        </button>
+      </div>
+
+      <div class="stage-strip" role="group" aria-label="開発フロー順の絞り込み">
         <button
           v-for="(label, key) in stageLabels"
           :key="key"
@@ -219,6 +256,9 @@ const folderTreePreview = computed(() => {
 
           <div class="cmd-col-main">
             <div class="cmd-when-row">
+              <span :class="['freq-tag', `freq-${cmd.frequency}`]">
+                {{ frequencyLabels[cmd.frequency] }}
+              </span>
               <span class="stage-tag">{{ stageLabels[cmd.stage] }}</span>
               <span class="cmd-when">{{ cmd.whenToUse }}</span>
             </div>
@@ -256,6 +296,14 @@ const folderTreePreview = computed(() => {
 
     <!-- Tab 2: Config Files + Visual Folder Tree -->
     <section v-else-if="activeTab === 'files'" class="tab-panel">
+      <div class="clarity-strip surface-card">
+        <p class="clarity-text">
+          <strong>全部揃える必要はありません：</strong>最初は
+          <code class="ap-code-inline">{{ platform === 'claude' ? 'CLAUDE.md' : 'AGENTS.md' }}</code>
+          1ファイルだけで開始 OK。他はプロジェクトが育ってから必要な分だけ追加します。
+        </p>
+      </div>
+
       <div class="tree-card">
         <div class="tree-head">
           <FolderTree :size="14" />
@@ -268,7 +316,12 @@ const folderTreePreview = computed(() => {
         <article v-for="file in filteredFiles" :key="file.id" class="file-card surface-card">
           <div class="file-top">
             <code class="file-path">{{ file.path }}</code>
-            <span class="ap-badge">{{ file.scope }}</span>
+            <div class="file-badges">
+              <span :class="['timing-tag', `timing-${file.adoptionTiming}`]">
+                {{ adoptionTimingLabels[file.adoptionTiming] }}
+              </span>
+              <span class="ap-badge">{{ file.scope }}</span>
+            </div>
           </div>
           <p class="file-role">{{ file.role }}</p>
           <div class="file-meta">
@@ -480,6 +533,26 @@ const folderTreePreview = computed(() => {
   gap: 14px;
 }
 
+.clarity-strip {
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: var(--bg-page);
+}
+
+.clarity-text {
+  font-size: 0.81rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.clarity-text strong {
+  color: var(--text-primary);
+}
+
 .stage-strip {
   display: flex;
   flex-wrap: wrap;
@@ -511,6 +584,7 @@ const folderTreePreview = computed(() => {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  min-width: 0;
 }
 
 .cmd-pill {
@@ -522,19 +596,47 @@ const folderTreePreview = computed(() => {
   border-radius: var(--radius-xs);
   background: var(--bg-subtle);
   border: 1px solid var(--border-subtle);
+  overflow-wrap: anywhere;
 }
 
 .cmd-col-main {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
 }
 
 .cmd-when-row {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   flex-wrap: wrap;
+}
+
+.freq-tag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: var(--radius-full);
+  white-space: nowrap;
+}
+
+.freq-core {
+  background: var(--success-soft);
+  color: var(--success);
+  border: 1px solid var(--success-border);
+}
+
+.freq-situational {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+}
+
+.freq-emergency {
+  background: var(--warning-soft);
+  color: var(--warning);
+  border: 1px solid var(--warning-border);
 }
 
 .stage-tag {
@@ -568,6 +670,7 @@ const folderTreePreview = computed(() => {
   align-items: flex-end;
   gap: 6px;
   text-align: right;
+  min-width: 0;
 }
 
 .file-grid,
@@ -583,6 +686,7 @@ const folderTreePreview = computed(() => {
   display: flex;
   flex-direction: column;
   gap: 9px;
+  min-width: 0;
 }
 
 .file-top {
@@ -591,6 +695,39 @@ const folderTreePreview = computed(() => {
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.file-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.timing-tag {
+  font-size: 0.69rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  white-space: nowrap;
+}
+
+.timing-start-here {
+  background: var(--success-soft);
+  color: var(--success);
+  border: 1px solid var(--success-border);
+}
+
+.timing-grow-later {
+  background: var(--info-soft);
+  color: var(--info);
+  border: 1px solid var(--info-border);
+}
+
+.timing-strict-only {
+  background: var(--warning-soft);
+  color: var(--warning);
+  border: 1px solid var(--warning-border);
 }
 
 .file-path {

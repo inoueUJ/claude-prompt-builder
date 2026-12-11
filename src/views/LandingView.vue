@@ -41,7 +41,7 @@ const agentData: Record<
     name: 'Antigravity (AGY)',
     tagline: 'Agent-first・Artifacts・/browser 検証・/learn',
     zeroToOneHint: 'AGENTS.md → /plan /grill-me → /browser → /learn',
-    oneToNHint: '読み取り調査 → /boost・/goal・/swarm → /diff',
+    oneToNHint: '読み取り調査 → 規模別選択（/plan・/goal・/boost等）→ /diff',
     cheatsheetHint: '/plan · /grill-me · /browser · .agents/ 配置図',
     promptHint: '王道4要素・UI実ブラウザ検証・Plan敵対レビュー 等',
     promptCount: getTemplatesByPlatform('agy').length,

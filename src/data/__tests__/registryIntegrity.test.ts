@@ -111,6 +111,34 @@ describe('SSOT Registry Integrity', () => {
     }
   })
 
+  it('ensures every playbook command and cheatsheet item explicitly states when/how to use it', () => {
+    for (const platform of ['claude', 'agy'] as const) {
+      const pb = ALL_PLAYBOOKS[platform]
+      expect(pb.zeroToOneFlowNote.trim().length).toBeGreaterThan(5)
+      expect(pb.oneToNFlowNote.trim().length).toBeGreaterThan(5)
+
+      for (const step of pb.steps) {
+        expect(['once', 'every-task', 'periodic']).toContain(step.cadence)
+        if (step.commands?.length) {
+          expect(step.commandMode, `Missing commandMode on ${step.id}`).toBeDefined()
+          for (const item of step.commands) {
+            expect(item.command.trim().length, `Empty command on ${step.id}`).toBeGreaterThan(0)
+            expect(item.badge.trim().length, `Empty badge on ${step.id}:${item.command}`).toBeGreaterThan(0)
+            expect(item.when.trim().length, `Empty when on ${step.id}:${item.command}`).toBeGreaterThan(4)
+          }
+        }
+      }
+
+      const cs = ALL_CHEATSHEETS[platform]
+      for (const cmd of cs.commands) {
+        expect(['core', 'situational', 'emergency']).toContain(cmd.frequency)
+      }
+      for (const file of cs.assetFiles) {
+        expect(['start-here', 'grow-later', 'strict-only']).toContain(file.adoptionTiming)
+      }
+    }
+  })
+
   it('ensures all legacy redirects point to valid routes/templates', () => {
     for (const redir of LEGACY_ROUTE_REDIRECTS) {
       if (redir.to === '/compare') continue

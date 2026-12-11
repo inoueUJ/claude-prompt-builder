@@ -12,6 +12,7 @@ import {
   FileCode2,
   FolderGit2,
   Rocket,
+  Route,
   ShieldCheck,
   SlidersHorizontal,
   Sprout,
@@ -27,7 +28,12 @@ import {
   isValidPlatform,
 } from '@/data/registry'
 import { renderQuickPrompt } from '@/renderers'
-import type { PlaybookPhase, PlaybookStep } from '@/types/playbook'
+import type {
+  PlaybookCommandMode,
+  PlaybookPhase,
+  PlaybookStep,
+  PlaybookStepCadence,
+} from '@/types/playbook'
 import type { PlatformId, PromptTemplate } from '@/types/prompt'
 
 const route = useRoute()
@@ -78,6 +84,36 @@ const phaseSummary = computed(() =>
     ? playbook.value.zeroToOneSummary
     : playbook.value.oneToNSummary,
 )
+
+const phaseFlowNote = computed(() =>
+  activePhase.value === 'zero-to-one'
+    ? playbook.value.zeroToOneFlowNote
+    : playbook.value.oneToNFlowNote,
+)
+
+const cadenceLabels: Record<PlaybookStepCadence, string> = {
+  once: '初回',
+  periodic: '初回・定期',
+  'every-task': '毎タスク',
+}
+
+const commandModeTitles: Record<PlaybookCommandMode, string> = {
+  sequence: '実行するコマンド',
+  'pick-one': '使い分けコマンド（1つ選択）',
+  conditional: '状況別コマンド',
+  single: 'このステップのコマンド',
+}
+
+const getCommandHeadTitle = (step: PlaybookStep): string =>
+  commandModeTitles[step.commandMode ?? 'conditional']
+
+const getCommandHeadGuide = (step: PlaybookStep): string => {
+  if (step.commandGuide) return step.commandGuide
+  if (step.commandMode === 'sequence') return '番号順に実行（任意項目は該当時のみ）'
+  if (step.commandMode === 'pick-one') return '状況に合う1つだけ選択（全部実行不要）'
+  if (step.commandMode === 'single') return '該当するタイミングだけ実行'
+  return '当てはまる時だけ実行（全部必須ではありません）'
+}
 
 const selectPhase = (phase: PlaybookPhase) => {
   activePhase.value = phase
@@ -177,8 +213,13 @@ const goNext = () => {
 
     <!-- Desktop Master-Detail Layout (focuses on 1 step at a time) -->
     <div v-if="activeStep" class="master-detail">
-      <!-- Left Rail: Full Unclipped 5-Step Sequence -->
+      <!-- Left Rail: Full Unclipped 5-Step Sequence with Cadence & Flow Guide -->
       <nav class="step-rail surface-card" aria-label="ステップ一覧">
+        <div class="rail-flow-guide">
+          <Route :size="13" class="rail-flow-icon" />
+          <span>{{ phaseFlowNote }}</span>
+        </div>
+
         <button
           v-for="step in phaseSteps"
           :id="`playbook-step-btn-${step.order}`"
@@ -191,8 +232,14 @@ const goNext = () => {
           <span class="rail-num">{{ step.order }}</span>
           <span class="rail-text">
             <span class="rail-title">{{ step.title }}</span>
-            <span v-if="step.commands?.length" class="rail-cmd">
-              {{ step.commands[0].split('  #')[0].trim() }}
+            <span class="rail-meta">
+              <span :class="['cadence-pill', `cadence-${step.cadence}`]">
+                {{ cadenceLabels[step.cadence] }}
+              </span>
+              <span v-if="step.commands?.length" class="rail-cmd">
+                {{ step.commands[0].command }}
+                <template v-if="step.commands.length > 1"> 他{{ step.commands.length - 1 }}</template>
+              </span>
             </span>
           </span>
         </button>
@@ -201,21 +248,34 @@ const goNext = () => {
       <!-- Right Canvas: Active Step Detail -->
       <article class="detail-canvas surface-card" aria-live="polite">
         <div class="detail-head">
-          <span class="step-badge">STEP {{ activeStep.order }} / {{ phaseSteps.length }}</span>
+          <div class="step-badge-row">
+            <span class="step-badge">STEP {{ activeStep.order }} / {{ phaseSteps.length }}</span>
+            <span :class="['cadence-pill', `cadence-${activeStep.cadence}`]">
+              {{ cadenceLabels[activeStep.cadence] }}
+            </span>
+          </div>
           <h2 class="detail-title">{{ activeStep.title }}</h2>
           <p class="detail-summary">{{ activeStep.summary }}</p>
         </div>
 
-        <!-- Commands -->
+        <!-- Structured Commands with Explicit Order / Condition / Optionality -->
         <div v-if="activeStep.commands?.length" class="terminal-box">
           <div class="terminal-head">
-            <Terminal :size="13" />
-            <span>実行するコマンド</span>
+            <span class="terminal-head-title">
+              <Terminal :size="13" />
+              <span>{{ getCommandHeadTitle(activeStep) }}</span>
+            </span>
+            <span class="terminal-guide">{{ getCommandHeadGuide(activeStep) }}</span>
           </div>
-          <div v-for="cmd in activeStep.commands" :key="cmd" class="terminal-row">
-            <code class="terminal-cmd">{{ cmd }}</code>
+
+          <div v-for="item in activeStep.commands" :key="item.command" class="terminal-row">
+            <div class="terminal-row-main">
+              <span :class="['cmd-role-badge', `cmd-role-${item.role}`]">{{ item.badge }}</span>
+              <code class="terminal-cmd">{{ item.command }}</code>
+              <span class="terminal-when">{{ item.when }}</span>
+            </div>
             <CopyButton
-              :text="cmd.split('  #')[0].trim()"
+              :text="item.command"
               label="コピー"
               copied-label="済"
               variant="ghost"
@@ -264,6 +324,10 @@ const goNext = () => {
             </button>
           </div>
 
+          <p v-if="activeStep.promptRelationNote" class="qr-relation">
+            {{ activeStep.promptRelationNote }}
+          </p>
+
           <p class="qr-snippet">{{ getQuickText(activeStepPrompts.primary) }}</p>
 
           <div class="qr-actions">
@@ -286,15 +350,17 @@ const goNext = () => {
         </div>
 
         <div v-if="activeStepPrompts.secondary.length" class="secondary-links-row">
-          <span class="secondary-label">他の関連テンプレ:</span>
+          <span class="secondary-label">状況別の別テンプレ（必要な時だけ）:</span>
           <button
             v-for="tpl in activeStepPrompts.secondary"
             :key="tpl.id"
             type="button"
             class="secondary-link-btn"
+            :title="tpl.quickPromptNote ?? tpl.summary"
             @click="previewTemplate = tpl"
           >
             <span>{{ tpl.shortTitle }}</span>
+            <span v-if="tpl.quickPromptNote" class="secondary-hint">· {{ tpl.quickPromptNote }}</span>
             <ArrowRight :size="12" />
           </button>
         </div>
@@ -349,6 +415,11 @@ const goNext = () => {
 
     <!-- Mobile Single-Open Accordion (< 960px) -->
     <div class="mobile-accordion" aria-label="ステップアコーディオン">
+      <div class="mobile-flow-banner surface-card">
+        <Route :size="14" class="rail-flow-icon" />
+        <span>{{ phaseFlowNote }}</span>
+      </div>
+
       <article
         v-for="step in phaseSteps"
         :key="`m-${step.id}`"
@@ -365,8 +436,14 @@ const goNext = () => {
           </span>
           <span class="acc-head-text">
             <span class="acc-title">{{ step.title }}</span>
-            <span v-if="step.commands?.length && step.order !== activeStepOrder" class="acc-cmd-preview">
-              {{ step.commands[0].split('  #')[0].trim() }}
+            <span class="rail-meta">
+              <span :class="['cadence-pill', `cadence-${step.cadence}`]">
+                {{ cadenceLabels[step.cadence] }}
+              </span>
+              <span v-if="step.commands?.length && step.order !== activeStepOrder" class="acc-cmd-preview">
+                {{ step.commands[0].command }}
+                <template v-if="step.commands.length > 1"> 他{{ step.commands.length - 1 }}</template>
+              </span>
             </span>
           </span>
           <ChevronUp v-if="step.order === activeStepOrder" :size="16" class="acc-chevron" />
@@ -377,10 +454,22 @@ const goNext = () => {
           <p class="detail-summary">{{ step.summary }}</p>
 
           <div v-if="step.commands?.length" class="terminal-box">
-            <div v-for="cmd in step.commands" :key="cmd" class="terminal-row">
-              <code class="terminal-cmd">{{ cmd }}</code>
+            <div class="terminal-head">
+              <span class="terminal-head-title">
+                <Terminal :size="13" />
+                <span>{{ getCommandHeadTitle(step) }}</span>
+              </span>
+              <span class="terminal-guide">{{ getCommandHeadGuide(step) }}</span>
+            </div>
+
+            <div v-for="item in step.commands" :key="item.command" class="terminal-row">
+              <div class="terminal-row-main">
+                <span :class="['cmd-role-badge', `cmd-role-${item.role}`]">{{ item.badge }}</span>
+                <code class="terminal-cmd">{{ item.command }}</code>
+                <span class="terminal-when">{{ item.when }}</span>
+              </div>
               <CopyButton
-                :text="cmd.split('  #')[0].trim()"
+                :text="item.command"
                 label="コピー"
                 copied-label="済"
                 variant="ghost"
@@ -412,6 +501,9 @@ const goNext = () => {
                 <span>全文</span>
               </button>
             </div>
+            <p v-if="step.promptRelationNote" class="qr-relation">
+              {{ step.promptRelationNote }}
+            </p>
             <p class="qr-snippet">{{ getQuickText(activeStepPrompts.primary) }}</p>
             <div class="qr-actions">
               <CopyButton
@@ -432,7 +524,7 @@ const goNext = () => {
           </div>
 
           <div v-if="activeStepPrompts.secondary.length" class="secondary-links-row">
-            <span class="secondary-label">他:</span>
+            <span class="secondary-label">状況別の別テンプレ:</span>
             <button
               v-for="tpl in activeStepPrompts.secondary"
               :key="`m-sec-${tpl.id}`"
@@ -551,12 +643,33 @@ const goNext = () => {
   top: 72px;
 }
 
+.rail-flow-guide {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 7px 10px;
+  margin-bottom: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-page);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.rail-flow-icon {
+  color: var(--accent-text);
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
 .rail-item {
   width: 100%;
   border: 1px solid transparent;
   background: transparent;
   border-radius: var(--radius-md);
-  padding: 11px 12px;
+  padding: 10px 12px;
   display: flex;
   align-items: flex-start;
   gap: 10px;
@@ -602,7 +715,7 @@ const goNext = () => {
 .rail-text {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   min-width: 0;
 }
 
@@ -610,7 +723,7 @@ const goNext = () => {
   font-size: 0.84rem;
   font-weight: 600;
   color: var(--text-primary);
-  line-height: 1.4;
+  line-height: 1.38;
 }
 
 .rail-item-active .rail-title {
@@ -618,9 +731,42 @@ const goNext = () => {
   font-weight: 700;
 }
 
+.rail-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.cadence-pill {
+  font-size: 0.67rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  white-space: nowrap;
+}
+
+.cadence-once {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+}
+
+.cadence-periodic {
+  background: var(--info-soft);
+  color: var(--info);
+  border: 1px solid var(--info-border);
+}
+
+.cadence-every-task {
+  background: var(--success-soft);
+  color: var(--success);
+  border: 1px solid var(--success-border);
+}
+
 .rail-cmd {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.71rem;
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -628,20 +774,27 @@ const goNext = () => {
 }
 
 .detail-canvas {
-  padding: 24px;
+  padding: 22px 24px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 15px;
+  min-width: 0;
 }
 
 .detail-head {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
+}
+
+.step-badge-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
 }
 
 .step-badge {
-  align-self: flex-start;
   font-family: var(--font-mono);
   font-size: 0.72rem;
   font-weight: 700;
@@ -653,15 +806,16 @@ const goNext = () => {
 }
 
 .detail-title {
-  font-size: 1.2rem;
+  font-size: 1.18rem;
 }
 
 .detail-summary {
-  font-size: 0.9rem;
+  font-size: 0.89rem;
   color: var(--text-secondary);
-  line-height: 1.68;
+  line-height: 1.65;
 }
 
+/* Structured Command Box */
 .terminal-box {
   background: var(--bg-code);
   color: var(--text-code);
@@ -669,16 +823,34 @@ const goNext = () => {
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .terminal-head {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.terminal-head-title {
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: #9ba5b5;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #e2e8f0;
+}
+
+.terminal-guide {
+  font-size: 0.71rem;
+  color: #a9b5c7;
+  line-height: 1.4;
 }
 
 .terminal-row {
@@ -686,19 +858,79 @@ const goNext = () => {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 5px 8px;
+  padding: 6px 8px;
   border-radius: var(--radius-xs);
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.055);
+  min-width: 0;
+}
+
+.terminal-row-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+  flex: 1;
+}
+
+.cmd-role-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: var(--radius-full);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.cmd-role-required {
+  background: rgba(52, 211, 153, 0.18);
+  color: #6ee7b7;
+  border: 1px solid rgba(52, 211, 153, 0.32);
+}
+
+.cmd-role-recommended,
+.cmd-role-choice {
+  background: rgba(96, 165, 250, 0.18);
+  color: #93c5fd;
+  border: 1px solid rgba(96, 165, 250, 0.32);
+}
+
+.cmd-role-verify {
+  background: rgba(45, 212, 191, 0.18);
+  color: #5eead4;
+  border: 1px solid rgba(45, 212, 191, 0.32);
+}
+
+.cmd-role-optional {
+  background: rgba(148, 163, 184, 0.16);
+  color: #cbd5e1;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+}
+
+.cmd-role-emergency {
+  background: rgba(251, 191, 36, 0.18);
+  color: #fcd34d;
+  border: 1px solid rgba(251, 191, 36, 0.34);
 }
 
 .terminal-cmd {
   font-size: 0.81rem;
-  color: #f3f6fb;
-  word-break: break-all;
+  font-weight: 700;
+  color: #f8fafc;
+  word-break: break-word;
+  flex-shrink: 0;
+}
+
+.terminal-when {
+  font-size: 0.75rem;
+  color: #b7c3d4;
+  line-height: 1.45;
+  min-width: 0;
 }
 
 .terminal-copy {
   color: #c5cedc;
+  flex-shrink: 0;
 }
 
 .terminal-copy:hover {
@@ -727,7 +959,7 @@ const goNext = () => {
   display: flex;
   flex-direction: column;
   gap: 7px;
-  padding: 12px 14px;
+  padding: 11px 14px;
   background: var(--bg-page);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
@@ -737,7 +969,7 @@ const goNext = () => {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   color: var(--text-primary);
 }
 
@@ -754,7 +986,7 @@ const goNext = () => {
   border: 1px solid var(--accent-border);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
 
 .qr-head {
@@ -785,13 +1017,20 @@ const goNext = () => {
 }
 
 .qr-note {
-  font-size: 0.72rem;
+  font-size: 0.71rem;
   font-weight: 600;
   color: var(--accent-text);
   background: var(--bg-surface);
   border: 1px solid var(--accent-border);
   padding: 1px 7px;
   border-radius: var(--radius-full);
+}
+
+.qr-relation {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--accent-text);
+  line-height: 1.45;
 }
 
 .qr-expand-btn {
@@ -835,8 +1074,8 @@ const goNext = () => {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px 10px;
-  font-size: 0.77rem;
+  gap: 6px 8px;
+  font-size: 0.76rem;
 }
 
 .secondary-label {
@@ -845,20 +1084,29 @@ const goNext = () => {
 }
 
 .secondary-link-btn {
-  border: none;
-  background: transparent;
-  padding: 2px 4px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-page);
+  border-radius: var(--radius-full);
+  padding: 3px 9px;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  font-size: 0.78rem;
+  gap: 4px;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--accent-text);
   cursor: pointer;
+  max-width: 100%;
+  transition: border-color var(--ease-fast);
 }
 
 .secondary-link-btn:hover {
-  text-decoration: underline;
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+
+.secondary-hint {
+  font-weight: 500;
+  color: var(--text-muted);
 }
 
 .disclosure-wrap {
@@ -947,8 +1195,20 @@ const goNext = () => {
   gap: 8px;
 }
 
+.mobile-flow-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 9px 12px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
 .acc-card {
   overflow: hidden;
+  min-width: 0;
 }
 
 .acc-card-open {
@@ -992,7 +1252,7 @@ const goNext = () => {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
 }
 
 .acc-title {
@@ -1014,12 +1274,12 @@ const goNext = () => {
 }
 
 .acc-body {
-  padding: 0 14px 14px;
+  padding: 12px 14px 14px;
   display: flex;
   flex-direction: column;
   gap: 12px;
   border-top: 1px solid var(--border-subtle);
-  padding-top: 12px;
+  min-width: 0;
 }
 
 @media (max-width: 960px) {
@@ -1038,6 +1298,16 @@ const goNext = () => {
   .seg-btn {
     flex: 1;
     justify-content: center;
+  }
+
+  .terminal-row {
+    align-items: flex-start;
+  }
+
+  .terminal-row-main {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
   }
 }
 </style>
