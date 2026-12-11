@@ -35,36 +35,36 @@ Claude Code と Google Antigravity（AGY）の両方を使って開発してい�
 | 機能 | ルート | 内容 |
 |---|---|---|
 | **2ステップ選択ランチャー** | `/` | STEP 1（Claude / AGY 選択）→ STEP 2（目的選択）で、選んだエージェントの手順プレビューを見ながら最短遷移 |
-| **柱① 0→1 / 1→N ワークフロー案内** | `/:platform/playbook` | 新規立ち上げ（`0→1`）と既存育成（`1→N`）の各5ステップを全体ステッパー付きで案内。実行コマンド即コピー・チェックリスト・関連プロンプト直結 |
-| **柱② エージェント別早見表** | `/:platform/cheatsheet` | `コマンド一覧` / `.md ファイル配置図（ビジュアルツリー）` / `状況別「どれを使う？」` / `廃止・移行注意` の4タブで3秒逆引き |
-| **柱③ 実践プロンプト集＆ビルダー** | `/:platform/prompts` | Claude 12種 ＋ AGY 12種（計24種）を即コピー＆カスタマイズ。Strategy レンダラー10種＋ルールベース品質診断を搭載 |
-| **横断比較ガイド** | `/compare` | Claude vs AGY の設計思想比較マトリクス、同一タスクの書き分け実例、参照済み一次公式ドキュメント一覧（41 URL） |
+| **柱① 0→1 / 1→N ワークフロー案内** | `/:platform/playbook` | 新規立ち上げ（`0→1`）と既存育成（`1→N`）の各5ステップを案内。コマンド即コピー＋ステップ直結「即実行プロンプト」1クリックコピー（必要時のみ別画面 Builder へ分離） |
+| **柱② エージェント別早見表** | `/:platform/cheatsheet` | `コマンド一覧` / `.md ファイル配置図` / `状況別「どれを使う？」` / `廃止・アンチパターン` の4タブで3秒逆引き |
+| **柱③ 実践プロンプト集＆ビルダー** | `/:platform/prompts` | Claude 13種 ＋ AGY 13種（計26種）を「即実行（Run）＋クイック閲覧」と「詳細カスタマイズ（Build）」に分離。タスク性質別 MD/XML 切替＆引き算ベース品質診断を搭載 |
+| **横断比較ガイド** | `/compare` | Claude vs AGY 比較マトリクス（XML vs MD 一次検証含む）、同一タスク書き分け、Fowler 2×2 ハーネス原則＆2026年アンチパターン対照表、一次出典一覧（52 URL） |
 
 ---
 
-## 収録プロンプト一覧（計24種）
+## 収録プロンプト一覧（計26種）
 
-すべてのテンプレートに **`Official Verified`**（公式ドキュメント・公式ブログ直拠）または **`Popular × Official Principles`**（敵対レビュー等の人気実践パターン×公式設計原則）の区分バッジと、一次出典リンクを明記しています。
+すべてのテンプレートに **`Official Verified`**（公式ドキュメント・公式ブログ直拠）または **`Popular × Official Principles`**（敵対レビュー等の人気実践パターン×公式設計原則）の区分バッジと、架空案件を含まない「そのまま貼れる即実行版（Quick Run）」＋一次出典リンクを明記しています。
 
-### Claude / Claude Code（12種）
+### Claude / Claude Code（13種）
 - **仕様壁打ち・敵対レビュー**: 仕様インタビュー → `SPEC.md` / 設計書・PRD 敵対レビュー（Red-Team） / コード敵対レビュー（Fresh-Eyes）
 - **Claude Code 実装・運用**: 検証ループ付き自律実装 / 再現テスト駆動バグ修正（TDD） / セッション引き継ぎダンプ（Context Handoff）
-- **構成資産**: `CLAUDE.md` 作成・スリム化（200行未満） / `.claude/skills/<name>/SKILL.md` 設計
+- **構成資産・棚卸し**: `CLAUDE.md` 作成・スリム化（200行未満） / `.claude/skills/<name>/SKILL.md` 設計 / **ハーネス棚卸し＆引き算監査**
 - **長文分析・業務・構造化**: Long Context 根拠引用分析（資料最上部・質問最下部） / PRD・事業企画ドラフト / Few-shot 厳密抽出＆分類（3〜5例） / System + User Prompt 分離設計
 
-### Google Antigravity / AGY（12種）
+### Google Antigravity / AGY（13種）
 - **設計計画・敵対レビュー**: 設計壁打ち〜実装計画（`/plan /grill-me`） / Implementation Plan 敵対レビュー（Critic） / PR差分敵対レビュー（`/diff`）
 - **王道4要素実装・自律完遂**: 王道4要素 機能実装（Goal / Scope / Constraints / Verification） / 長期目標の自律完遂（`/goal`） / 排他ファイル境界の並列開発（`/swarm`）
 - **調査・深層デバッグ・検証**: 既存コード読み取り調査（`research` / `@`） / 難問デバッグ（`/boost`） / UI修正＋実ブラウザ視覚検証（`/browser`）
-- **資産化**: `AGENTS.md`・`.agents/rules/*.md`（4種 `trigger`）作成 / `.agents/skills/<name>/SKILL.md`（Negative triggers 付） / セッション学びの資産化（`/learn`）
+- **資産化・棚卸し**: `AGENTS.md`（公式上限 24 KB）・`.agents/rules/*.md`（4種 `trigger`）作成 / `.agents/skills/<name>/SKILL.md`（Negative triggers 付） / **Rules・Skills 引き算監査** / セッション学びの資産化（`/learn`）
 
 ---
 
 ## 信頼性担保（Official Provenance）とドキュメント自動監視
 
 - **型レベルでの出典必須化**: 全 Playbook ステップ・早見表・テンプレートに [`OfficialCitation`](src/types/citation.ts)（公式URL・該当セクション見出し・担保内容・最終確認日）を持たせ、[`registryIntegrity.test.ts`](src/data/__tests__/registryIntegrity.test.ts) で自動検証しています。
-- **完全ステートレス設計**: `localStorage` は一切使用せず、フィルタ状態は URL クエリ同期、ビルダー下書きはテンプレート単位のメモリ分離で安全に管理しています。
-- **Docs Watch 自動監視基盤**: [`scripts/docs-watch.mjs`](scripts/docs-watch.mjs) と [`.github/workflows/docs-watch.yml`](.github/workflows/docs-watch.yml) により、週次で参照中の公式 URL（41件）のリンク切れ・本文/見出し変化を検知し、影響を受ける `src/data/` ファイルを自動特定して GitHub Issue を起票できます。
+- **完全ステートレス設計**: `localStorage` は一切使用せず、フィルタ・ステップ位置は URL クエリ同期、ビルダー下書きと記法選択はテンプレート単位のメモリ分離で安全に管理しています。
+- **Docs Watch 自動監視基盤**: [`scripts/docs-watch.mjs`](scripts/docs-watch.mjs) と [`.github/workflows/docs-watch.yml`](.github/workflows/docs-watch.yml) により、週次で参照中の一次 URL（52件）のリンク切れ・本文/見出し変化を検知し、影響を受ける `src/data/` ファイルを自動特定して GitHub Issue を起票できます。
 
 ---
 
@@ -115,7 +115,7 @@ src/
   data/
     playbooks/                    # Claude / AGY の 0→1・1→N ワークフロー定義
     cheatsheets/                  # コマンド・ファイル・判断表・非推奨一覧・横断比較
-    prompts/{claude,agy}/         # 計24種のシチュエーション別プロンプト定義
+    prompts/{claude,agy}/         # 計26種のシチュエーション別プロンプト定義（即実行版＋ビルダー）
     registry.ts                   # 単一レジストリ（SSOT）＆出典収集API
   renderers/                      # Strategy パターン出力レンダラー（10種）
   evaluators/                     # プラットフォーム別ルールベース品質評価エンジン

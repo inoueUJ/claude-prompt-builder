@@ -41,6 +41,7 @@ export interface DecisionRow {
 
 export interface DeprecatedEntry {
   id: string
+  kind?: 'deprecated' | 'anti-pattern'
   deprecatedItem: string
   status: string
   replacement: string
@@ -61,5 +62,23 @@ export interface ComparisonRow {
   dimension: string
   claude: string
   agy: string
+  citations: OfficialCitation[]
+}
+
+export interface HarnessQuadrant {
+  id: string
+  axisTiming: 'Feedforward（事前ガイド）' | 'Feedback（事後検証）'
+  axisNature: 'Computational（決定的・高速）' | 'Inferential（確率的・LLM判断）'
+  title: string
+  summary: string
+  claudeExamples: string
+  agyExamples: string
+}
+
+export interface HarnessAntiPatternRow {
+  id: string
+  antiPattern: string
+  measuredHarm: string
+  alternative: string
   citations: OfficialCitation[]
 }

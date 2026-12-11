@@ -12,6 +12,21 @@ export function formatMarkdownSection(heading: string, content: string): string 
   return `## ${heading}\n${content}`
 }
 
+/**
+ * ユーザー入力に Markdown 見出し（# ...）やコードフェンス（```）が含まれる場合、
+ * CommonMark 準拠の動的バッククォートフェンス（最長連続長 + 1）で安全に隔離する。
+ */
+export function formatMarkdownSectionSafe(heading: string, content: string): string {
+  const hasConflictingStructure = /^#{1,6}\s/m.test(content) || /```/.test(content)
+  if (!hasConflictingStructure) {
+    return formatMarkdownSection(heading, content)
+  }
+  const matches = content.match(/`+/g) ?? []
+  const maxRun = matches.reduce((max, run) => Math.max(max, run.length), 2)
+  const fence = '`'.repeat(Math.max(3, maxRun + 1))
+  return `## ${heading}\n${fence}markdown\n${content}\n${fence}`
+}
+
 export function resolveTargetFilePath(
   template: PromptTemplate,
   values: Record<string, string>,

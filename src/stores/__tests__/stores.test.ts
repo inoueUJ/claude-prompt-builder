@@ -20,6 +20,19 @@ describe('Stateless Pinia Stores', () => {
     expect(Object.keys(builder.getDraft(tplB))).not.toContain('context')
   })
 
+  it('isolates outputFormat per template and honors formatPolicy defaults', () => {
+    const builder = useBuilderStore()
+    const flexTpl = getTemplateById('claude', 'spec-interview')!
+    const xmlTpl = getTemplateById('claude', 'design-doc-adversarial-review')!
+
+    expect(builder.getOutputFormat(flexTpl)).toBe('markdown')
+    expect(builder.getOutputFormat(xmlTpl)).toBe('xml')
+
+    builder.setOutputFormat(flexTpl, 'xml')
+    expect(builder.getOutputFormat(flexTpl)).toBe('xml')
+    expect(builder.getOutputFormat(xmlTpl)).toBe('xml')
+  })
+
   it('resets workspace filters cleanly when platform switches or reset is called', () => {
     const workspace = useWorkspaceStore()
     workspace.setActivePlatform('claude')

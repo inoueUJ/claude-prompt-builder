@@ -1,7 +1,8 @@
-import type { PromptTemplate, RenderOutput } from '@/types/prompt'
+import type { OutputFormat, PromptTemplate, RenderOutput } from '@/types/prompt'
 import {
   cleanValue,
   formatMarkdownSection,
+  formatMarkdownSectionSafe,
   getNonEmptyFieldBlocks,
   resolveTargetFilePath,
   splitBlocksBySeparator,
@@ -11,8 +12,17 @@ import {
 export function renderClaudeXml(
   template: PromptTemplate,
   values: Record<string, string>,
+  format: OutputFormat = 'xml',
 ): RenderOutput {
   const blocks = getNonEmptyFieldBlocks(template.fields, values)
+  if (format === 'markdown') {
+    const primary = blocks
+      .map(({ field, value }) =>
+        formatMarkdownSectionSafe(field.outputHeading ?? field.label, value),
+      )
+      .join('\n\n')
+    return { primary }
+  }
   const primary = blocks
     .map(({ field, value }) => wrapXml(field.outputTag ?? field.key, value))
     .join('\n\n')
@@ -118,10 +128,17 @@ export function renderClaudeFewShot(
 export function renderClaudeCodeTask(
   template: PromptTemplate,
   values: Record<string, string>,
+  format: OutputFormat = 'markdown',
 ): RenderOutput {
   const blocks = getNonEmptyFieldBlocks(template.fields, values)
+  if (format === 'xml') {
+    const primary = blocks
+      .map(({ field, value }) => wrapXml(field.outputTag ?? field.key, value))
+      .join('\n\n')
+    return { primary }
+  }
   const primary = blocks
-    .map(({ field, value }) => formatMarkdownSection(field.outputHeading ?? field.label, value))
+    .map(({ field, value }) => formatMarkdownSectionSafe(field.outputHeading ?? field.label, value))
     .join('\n\n')
   return { primary }
 }

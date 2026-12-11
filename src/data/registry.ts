@@ -8,7 +8,7 @@ import { claudePlaybook } from './playbooks/claudePlaybook'
 import { agyPlaybook } from './playbooks/agyPlaybook'
 import { claudeCheatsheet } from './cheatsheets/claudeCheatsheet'
 import { agyCheatsheet } from './cheatsheets/agyCheatsheet'
-import { PLATFORM_COMPARISON_ROWS } from './cheatsheets/comparison'
+import { HARNESS_ANTIPATTERN_ROWS, PLATFORM_COMPARISON_ROWS } from './cheatsheets/comparison'
 
 export const ALL_CATEGORIES: Record<PlatformId, PromptCategory[]> = {
   claude: claudeCategories,
@@ -110,6 +110,12 @@ export function collectAllCitations(): CitationUsage[] {
     }
   }
 
+  for (const row of HARNESS_ANTIPATTERN_ROWS) {
+    for (const citation of row.citations) {
+      results.push({ citation, sourceKind: 'comparison', sourceId: row.id, platform: 'both' })
+    }
+  }
+
   return results
 }
 
@@ -129,6 +135,26 @@ export function getUniqueCitationsByPlatform(
     }
     if (!seen.has(entry.citation.url)) {
       seen.add(entry.citation.url)
+      list.push(entry.citation)
+    }
+  }
+  return list
+}
+
+export function getCrossPlatformResearchCitations(): OfficialCitation[] {
+  const seen = new Set<string>()
+  const list: OfficialCitation[] = []
+  for (const entry of collectAllCitations()) {
+    const u = entry.citation.url
+    const isVendorDoc =
+      u.includes('claude.') ||
+      u.includes('anthropic.com') ||
+      u.includes('antigravity.google') ||
+      u.includes('google.dev') ||
+      u.includes('cloud.google.com')
+    if (isVendorDoc) continue
+    if (!seen.has(u)) {
+      seen.add(u)
       list.push(entry.citation)
     }
   }

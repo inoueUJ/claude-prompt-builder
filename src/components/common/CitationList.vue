@@ -119,6 +119,8 @@ const isOpen = ref(props.defaultOpen)
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .citation-chip {
@@ -132,8 +134,21 @@ const isOpen = ref(props.defaultOpen)
   font-size: 0.74rem;
   font-weight: 600;
   color: var(--accent-text);
+  min-width: 0;
   max-width: 100%;
+  overflow: hidden;
   transition: border-color var(--ease-fast);
+}
+
+.citation-chip > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.citation-chip > svg {
+  flex-shrink: 0;
 }
 
 .citation-chip:hover {
@@ -142,16 +157,18 @@ const isOpen = ref(props.defaultOpen)
 
 .chip-sep {
   color: var(--text-muted);
+  flex-shrink: 0;
 }
 
 .chip-sec {
   font-family: var(--font-mono);
   font-weight: 500;
   color: var(--text-secondary);
-  max-width: 240px;
+  max-width: 180px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  min-width: 0;
 }
 
 .citation-toggle {

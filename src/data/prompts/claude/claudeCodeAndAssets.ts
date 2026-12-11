@@ -14,12 +14,24 @@ export const claudeCodeAndAssetsTemplates: PromptTemplate[] = [
     difficulty: 'beginner',
     artifactKind: 'asset',
     provenance: 'official',
+    formatPolicy: 'fixed-md',
     renderer: 'claude-asset-md',
     counterpartId: { platform: 'agy', id: 'agy-rules-setup' },
     claudeGuidance: {
-      structureLabel: 'CLAUDE.md 構成資産',
+      structureLabel: 'CLAUDE.md（Markdown 仕様固定）',
       targetFilePathTemplate: 'CLAUDE.md',
     },
+    quickPrompt: `このリポジトリの実態（package.json / テスト設定 / 既存コード規約）を読み取り、200行未満の高シグナルな CLAUDE.md 案を作成してください。
+
+## 含める内容
+- 開発・型チェック・lint・単一テスト実行・ビルドの正確なコマンド
+- コードを読んだだけでは気づきにくい設計境界・罠・禁止依存
+
+## 制約
+- ディレクトリ一覧などコードを見れば分かる一般説明は省くこと
+- 特定フォルダ限定の規約は .claude/rules/*.md（paths 指定）への分離案として提示すること
+- 例外ゼロの自動強制（lint / 機密読取ブロック等）は Hooks / permissions.deny 移管案として分離すること`,
+    quickPromptNote: 'そのまま貼付OK（リポ自動解析）',
     fields: [
       {
         key: 'project_title',
@@ -63,19 +75,19 @@ export const claudeCodeAndAssetsTemplates: PromptTemplate[] = [
       },
       {
         key: 'verification',
-        label: '変更完了前の必須確認手順',
+        label: '変更完了前の確認ガイド（例外ゼロ強制は Stop Hook 推奨）',
         type: 'textarea',
         group: '検証ルール',
-        outputHeading: 'Verification Before Done',
+        outputHeading: 'Verification Guidance',
         qualityRole: 'output_format',
-        placeholder: 'type-check → 単体テスト → build の通過を確認してから報告',
+        placeholder: 'type-check → 単体テスト → build の確認手順と報告項目',
       },
     ],
     presets: [
       {
         id: 'default',
-        label: 'TypeScript + Vue/React Webアプリの CLAUDE.md',
-        description: '200行未満の高シグナル CLAUDE.md スターター',
+        label: 'TypeScript + Vue/React Webアプリの記入例',
+        description: '200行未満の高シグナル CLAUDE.md スターター例',
         values: {
           project_title: 'Project Instructions (CLAUDE.md)',
           commands:
@@ -85,7 +97,7 @@ export const claudeCodeAndAssetsTemplates: PromptTemplate[] = [
           gotchas:
             '- CSSフレームワーク（Tailwind等）は導入しない。デザイントークンは `src/styles/tokens.css` を使用。\n- `public/_redirects` を削除しない（Cloudflare Pages SPA ルーティングに必須）。\n- 個人ローカル専用メモはこのファイルに書かず `CLAUDE.local.md` に分離する。',
           verification:
-            '変更後は必ず `npm run type-check` と `npm run test:unit -- --run` を実行し、実行コマンドと結果を完了報告に含める。',
+            '- 変更規模に応じて `npm run type-check` と関連単体テストを実行し、コマンドと結果を完了報告に含める。\n- 例外ゼロの完了前チェックや自動整形は `.claude/settings.json` の `Stop` / `PostToolUse` Hook で決定論的に強制する。',
         },
       },
     ],
@@ -97,8 +109,8 @@ export const claudeCodeAndAssetsTemplates: PromptTemplate[] = [
       {
         title: 'Best practices for Claude Code',
         url: 'https://code.claude.com/docs/en/best-practices',
-        section: 'Keep CLAUDE.md short',
-        claim: 'CLAUDE.md は短く保ち、コードから推測できないコマンド・罠・規約のみを記載する。',
+        section: 'Keep CLAUDE.md short / Enforce the rules that can\'t have exceptions',
+        claim: 'CLAUDE.md は短く保ち、コードから推測できないコマンド・罠・規約のみを記載。例外ゼロ強制は Hooks へ分離する。',
         verifiedAt: VERIFIED_DATE,
       },
       {
@@ -122,12 +134,22 @@ export const claudeCodeAndAssetsTemplates: PromptTemplate[] = [
     difficulty: 'intermediate',
     artifactKind: 'asset',
     provenance: 'official',
+    formatPolicy: 'fixed-md',
     renderer: 'claude-asset-md',
     counterpartId: { platform: 'agy', id: 'agy-skill-authoring' },
     claudeGuidance: {
-      structureLabel: 'Agent Skill (SKILL.md)',
+      structureLabel: 'SKILL.md（Markdown＋YAML frontmatter 固定）',
       targetFilePathTemplate: '.claude/skills/{{skill_name}}/SKILL.md',
     },
+    quickPrompt: `直近の作業で繰り返した手順を .claude/skills/<skill-name>/SKILL.md として資産化したいです。
+
+## 要件
+- YAML frontmatter に kebab-case の name と、三人称かつ発火条件が明確な description を記載（XMLタグ不可）
+- デプロイや外部送信など副作用がある手順なら \`disable-model-invocation: true\` を設定
+- 本文は 500行未満に抑え、必要なチェックリストと検証方法だけを簡潔に記述する
+
+まず今回の作業内容から適切なスキル名・発火条件・保存先パスを提案してください。`,
+    quickPromptNote: 'そのまま貼付OK（直近作業を Skill 化）',
     fields: [
       {
         key: 'skill_name',
@@ -181,8 +203,8 @@ export const claudeCodeAndAssetsTemplates: PromptTemplate[] = [
     presets: [
       {
         id: 'default',
-        label: 'PR前セルフレビュー＆簡素化スキル',
-        description: '差分監査→テスト実行→報告を定型化する SKILL.md',
+        label: 'PR前セルフレビュー＆簡素化スキルの記入例',
+        description: '差分監査→テスト実行→報告を定型化する SKILL.md 例',
         values: {
           skill_name: 'pre-pr-audit',
           description:
@@ -204,7 +226,7 @@ export const claudeCodeAndAssetsTemplates: PromptTemplate[] = [
         title: 'Skill authoring best practices',
         url: 'https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices',
         section: 'Authoring guidelines / Progressive disclosure',
-        claim: '500行未満・三人称 description・1階層参照・チェックリスト形式を公式推奨。',
+        claim: '500行未満・三人称 description・frontmatter の XML タグ禁止・1階層参照を公式推奨。',
         verifiedAt: VERIFIED_DATE,
       },
       {
@@ -217,23 +239,154 @@ export const claudeCodeAndAssetsTemplates: PromptTemplate[] = [
     ],
   },
   {
+    id: 'claude-harness-audit',
+    platform: 'claude',
+    categoryId: 'assets',
+    title: 'ハーネス・ルール棚卸し＆引き算監査（Harness Audit）',
+    shortTitle: 'ハーネス棚卸し＆引き算監査',
+    summary:
+      'CLAUDE.md・.claude/rules/・Skills・Hooks の肥大化、ルール衝突、旧モデル向け松葉杖（検証儀式・過剰強調・必須委任）を検出し、引き算で高シグナル化する 1→N 監査プロンプト。',
+    tags: ['1→N', 'ハーネス設計', '棚卸し', 'アンチパターン', 'CLAUDE.md', '人気'],
+    difficulty: 'intermediate',
+    artifactKind: 'prompt',
+    provenance: 'official',
+    provenanceNote:
+      'Anthropic「Unhobbling agent harnesses (2026-12)」および Claude Code 公式の /doctor prompt-audit / 決定論分離原則を実践テンプレート化。',
+    formatPolicy: 'flexible-md',
+    renderer: 'claude-code-task',
+    counterpartId: { platform: 'agy', id: 'agy-harness-audit' },
+    claudeGuidance: {
+      structureLabel: 'Markdown 既定（XML 切替可）',
+      recommendedEffort: 'high',
+    },
+    quickPrompt: `## Goal
+このリポジトリの CLAUDE.md・.claude/rules/・.claude/skills/・.claude/settings.json を読み取り専用で棚卸しし、「削るべき記述・衝突しているルール・Hooks へ移管すべき制約」を特定してください。
+
+## Audit Criteria
+1. コードを読めば分かる一般説明・陳腐化したパス/コマンド・200行超の肥大化
+2. 複数ファイル間のルール衝突や重複記述
+3. 2026年ハーネスアンチパターン（IMPORTANT/CRITICAL 連発、毎ステップ再確認の検証儀式、不要な必須サブエージェント委任、手順の過剰固定）
+4. CLAUDE.md に書かれている例外ゼロ規約（Hooks / permissions.deny へ移管候補）
+
+## Constraints
+- 今回は監査のみ。ファイルは一切編集しないこと。
+
+## Output Format
+削除候補・Hooks移管候補・衝突箇所を file:line と根拠付きで一覧化し、削減前後の比較チェック項目を提示してください。`,
+    quickPromptNote: 'そのまま貼付OK（リポ自動監査・編集なし）',
+    fields: [
+      {
+        key: 'target_assets',
+        label: '監査対象のハーネス資産パス',
+        type: 'textarea',
+        group: '監査対象',
+        required: true,
+        outputHeading: 'Target Harness Assets',
+        outputTag: 'target_assets',
+        qualityRole: 'scope',
+        placeholder: 'CLAUDE.md, .claude/rules/, .claude/skills/, .claude/settings.json',
+      },
+      {
+        key: 'audit_focus',
+        label: '特に確認したい課題（肥大化・コスト増・ルール無視など）',
+        type: 'textarea',
+        group: '監査観点',
+        required: true,
+        outputHeading: 'Audit Criteria',
+        outputTag: 'audit_criteria',
+        qualityRole: 'instructions',
+        placeholder: 'モデル更新後の不要な松葉杖の削除、ルール衝突、Hooks移管候補の洗い出し',
+      },
+      {
+        key: 'constraints',
+        label: '制約（編集禁止・根拠明示など）',
+        type: 'textarea',
+        group: '制約',
+        outputHeading: 'Constraints',
+        outputTag: 'constraints',
+        qualityRole: 'constraints',
+      },
+      {
+        key: 'verification',
+        label: '削除前後の評価・確認計画',
+        type: 'textarea',
+        group: '検証計画',
+        outputHeading: 'Verification Plan',
+        outputTag: 'verification',
+        qualityRole: 'verification',
+      },
+    ],
+    presets: [
+      {
+        id: 'default',
+        label: 'モデル更新後の CLAUDE.md / Skills 定期棚卸しの記入例',
+        description: '肥大化した設定を引き算で整理し、前後比較まで設計する例',
+        values: {
+          target_assets:
+            '`CLAUDE.md`, `.claude/rules/*.md`, `.claude/skills/*/SKILL.md`, `.claude/settings.json`',
+          audit_focus:
+            '1. コードを読めば自明な説明・古いパスや廃止コマンドの削除候補\n2. 複数ファイル間で矛盾・重複しているルール\n3. 2026年ハーネスアンチパターン（過剰な強調語、毎アクション確認の検証儀式、不要な必須サブエージェント委任、手順の過剰固定）\n4. 例外ゼロ規約の Hooks / permissions.deny 移管候補',
+          constraints:
+            '- 今回は読み取り専用監査のみ。ファイルは勝手に編集しないこと。\n- すべての提案に該当ファイル・行番号と削除しても安全な理由を添えること。',
+          verification:
+            '- `/doctor prompt-audit` の指摘と突き合わせる。\n- 削除案の適用前・適用後で代表タスクの品質とトークン/コストを比較するための最小確認手順を提案すること。',
+        },
+      },
+    ],
+    bestPracticeTips: [
+      'モデル更新のたびに「何を足すか」だけでなく「何を消せるか（削除パス）」を回すとコストと精度が同時に改善します。',
+      'Anthropic 公式では `/doctor prompt-audit` や `/claude-api harness-audit` による定期診断を推奨しています。',
+    ],
+    citations: [
+      {
+        title: 'Unhobbling agent harnesses',
+        url: 'https://claude.dev/blog/unhobbling-agent-harnesses/',
+        section: 'Nine anti-patterns / /doctor prompt-audit & /claude-api harness-audit',
+        claim: 'モデル進化に伴い過去の松葉杖がコスト増・性能低下のアンチパターンへ変化するため、定期的な棚卸しと診断を推奨。',
+        verifiedAt: VERIFIED_DATE,
+      },
+      {
+        title: 'The new rules of context engineering for Claude 5 generation models',
+        url: 'https://claude.dev/blog/the-new-rules-of-context-engineering-for-claude-5-generation-models/',
+        section: 'Deleting obsolete guidance',
+        claim: 'Claude Code 自身がシステムプロンプトを80%以上削減しても評価劣化せず、不要なルール列挙より判断委譲と Progressive Disclosure を推奨。',
+        verifiedAt: VERIFIED_DATE,
+      },
+    ],
+  },
+  {
     id: 'claude-code-verified-build',
     platform: 'claude',
     categoryId: 'claude-code',
     title: 'Claude Code：検証ループ付き自律実装（Build & Verify）',
     shortTitle: '検証ループ付き自律実装',
     summary:
-      '「手順」ではなく「達成成果・既存リファレンス・自己検証コマンド・完了証拠」を渡して高品質に実装させる Claude Code 公式6原則プロンプト。',
+      '「手順の過剰固定」を避け、「達成成果・既存リファレンス・自己検証コマンド・完了証拠」を渡して高品質に実装させる Claude Code 公式プロンプト。',
     tags: ['Claude Code', '実装', '検証ループ', '0→1', '1→N'],
     difficulty: 'beginner',
     artifactKind: 'prompt',
     provenance: 'official',
+    formatPolicy: 'flexible-md',
     renderer: 'claude-code-task',
     counterpartId: { platform: 'agy', id: 'agy-four-part-build' },
     claudeGuidance: {
-      structureLabel: 'Claude Code 実行依頼（Markdown）',
+      structureLabel: 'Markdown 既定（XML 切替可）',
       recommendedEffort: 'high',
     },
+    quickPrompt: `## Outcome
+[達成したい機能・挙動を1〜2文で記載]
+
+## References & Context
+- 踏襲すべき既存パターン: [@path/to/reference]（任意・なければ既存規約に従う）
+
+## Constraints
+- 既存の公開API・テスト・ unrelated なファイルは壊さないこと
+- 新規の外部依存は追加しないこと
+
+## Verification
+1. 変更に対する単体テスト（正常系・境界値）を追加・実行する
+2. プロジェクトの型チェック・テスト・ビルドを実行し、コマンドと結果を完了報告に含める`,
+    quickPromptNote: '[] の1〜2箇所だけ置換して貼付',
     fields: [
       {
         key: 'outcome',
@@ -242,6 +395,7 @@ export const claudeCodeAndAssetsTemplates: PromptTemplate[] = [
         group: 'ゴール',
         required: true,
         outputHeading: 'Outcome',
+        outputTag: 'outcome',
         qualityRole: 'goal',
         placeholder: '何を実装し、ユーザー・システムがどう振る舞えば完了か',
       },
@@ -251,6 +405,7 @@ export const claudeCodeAndAssetsTemplates: PromptTemplate[] = [
         type: 'textarea',
         group: 'コンテキスト',
         outputHeading: 'References & Context',
+        outputTag: 'references',
         qualityRole: 'context',
         placeholder: '@src/features/example.ts の設計パターンに合わせる等',
       },
@@ -260,6 +415,7 @@ export const claudeCodeAndAssetsTemplates: PromptTemplate[] = [
         type: 'textarea',
         group: '制約',
         outputHeading: 'Constraints',
+        outputTag: 'constraints',
         qualityRole: 'constraints',
         placeholder: '新規ライブラリ追加なし、既存公開API互換を維持、エッジケース込み',
       },
@@ -270,6 +426,7 @@ export const claudeCodeAndAssetsTemplates: PromptTemplate[] = [
         group: '検証ループ',
         required: true,
         outputHeading: 'Verification',
+        outputTag: 'verification',
         qualityRole: 'verification',
         placeholder: '単体テスト追加 → npm run type-check && npm run test:unit -- --run → 出力結果を提示',
       },
@@ -277,7 +434,7 @@ export const claudeCodeAndAssetsTemplates: PromptTemplate[] = [
     presets: [
       {
         id: 'default',
-        label: 'CSVエクスポート機能の検証付き実装',
+        label: 'CSVエクスポート機能の記入例',
         description: '既存パターン準拠＋テスト通過証拠まで自律完遂させる例',
         values: {
           outcome:
@@ -285,15 +442,15 @@ export const claudeCodeAndAssetsTemplates: PromptTemplate[] = [
           references:
             '- 既存の一覧状態: `@src/stores/workspaceStore.ts`\n- ユーティリティ配置とテスト流儀: `@src/renderers/utils.ts` に倣い、純粋関数として切り出すこと。',
           constraints:
-            '- 外部CSVライブラリは追加せず標準APIで実装する。\n- 既存のフィルタロジックやURLクエリ仕様は変更しない。\n- 実装前に変更ファイル一覧を簡潔に示してから着手する。',
+            '- 外部CSVライブラリは追加せず標準APIで実装する。\n- 既存のフィルタロジックやURLクエリ仕様は変更しない。',
           verification:
             '1. 正常系・空配列・カンマ/改行/引用符を含むエスケープの単体テストを追加する。\n2. `npm run type-check` と `npm run test:unit -- --run` と `npm run build` を実行する。\n3. 実行したコマンドとパス結果、変更ファイル一覧を完了報告に含める。',
         },
       },
     ],
     bestPracticeTips: [
-      'Claude Code 公式 Prompt Library の6要素（成果・検証手段・リファレンス・数値目標・実物・出力形式）を満たしています。',
-      '広範囲な変更の場合は実行前に /plan で計画承認を挟むと安全です。',
+      '細かい実装手順を固定せず「達成したい成果」と「完了時の検証コマンド」を渡すのが最新モデルの自律力を引き出すコツです。',
+      '複数ファイルにまたがる大きな変更のときだけ事前に /plan で計画合意を挟みます。',
     ],
     citations: [
       {
@@ -324,12 +481,24 @@ export const claudeCodeAndAssetsTemplates: PromptTemplate[] = [
     difficulty: 'beginner',
     artifactKind: 'prompt',
     provenance: 'official',
+    formatPolicy: 'flexible-md',
     renderer: 'claude-xml',
     counterpartId: { platform: 'agy', id: 'agy-boost-debug' },
     claudeGuidance: {
-      structureLabel: 'XML構造化（再現テスト先行）',
+      structureLabel: 'Markdown 既定（XML 切替可）',
       recommendedEffort: 'high',
     },
+    quickPrompt: `## Symptom & Error Log
+[現象とエラーログ実物をここに貼付]
+
+## Instructions
+1. まずコードを読み、根本原因を特定して簡潔に説明する
+2. 修正前に、この不具合を再現する「失敗するテスト」を1件追加して失敗を確認する
+3. 最小差分で根本修正し、追加テストと既存テスト・型チェックが全通過することを確認する
+
+## Constraints
+- 対症療法的な回避策ではなく根本原因を直し、既存の公開API互換を維持すること`,
+    quickPromptNote: 'ログ実物を貼るだけで即実行',
     fields: [
       {
         key: 'symptom',
@@ -338,6 +507,7 @@ export const claudeCodeAndAssetsTemplates: PromptTemplate[] = [
         group: '障害情報',
         required: true,
         outputTag: 'symptom',
+        outputHeading: 'Symptom',
         qualityRole: 'context',
       },
       {
@@ -347,6 +517,7 @@ export const claudeCodeAndAssetsTemplates: PromptTemplate[] = [
         group: '障害情報',
         required: true,
         outputTag: 'error_log',
+        outputHeading: 'Error Log',
         qualityRole: 'input',
         helpText: '自分の言葉で要約せず、ターミナル出力をそのまま貼るのが公式推奨です。',
       },
@@ -357,6 +528,7 @@ export const claudeCodeAndAssetsTemplates: PromptTemplate[] = [
         group: '手順・制約',
         required: true,
         outputTag: 'instructions',
+        outputHeading: 'Instructions',
         qualityRole: 'instructions',
       },
       {
@@ -365,13 +537,14 @@ export const claudeCodeAndAssetsTemplates: PromptTemplate[] = [
         type: 'textarea',
         group: '手順・制約',
         outputTag: 'constraints',
+        outputHeading: 'Constraints',
         qualityRole: 'constraints',
       },
     ],
     presets: [
       {
         id: 'default',
-        label: 'ルート遷移後の状態残留バグ修正',
+        label: 'ルート遷移後の状態残留バグ修正の記入例',
         description: '失敗テストを先に固定してから根本修正する実例',
         values: {
           symptom:
@@ -412,11 +585,23 @@ export const claudeCodeAndAssetsTemplates: PromptTemplate[] = [
     provenance: 'popular-with-official-principles',
     provenanceNote:
       '長期タスクでのコンテキスト管理（構造化ノート＋/clear 戦略）の公式原則と、開発現場で定番のセッション引き継ぎパターンを融合。',
+    formatPolicy: 'flexible-md',
     renderer: 'claude-xml',
     claudeGuidance: {
-      structureLabel: 'XML構造化（コンテキスト圧縮）',
+      structureLabel: 'Markdown 既定（XML 切替可）',
       recommendedEffort: 'medium',
     },
+    quickPrompt: `このセッションを /clear でリセットし、新しいセッションで最短再開するための引き継ぎメモ（60行以内）を作成してください。
+
+## 含める項目
+1. 現在の全体ゴールと完了済みの変更（ファイルパスと要点）
+2. 採用した設計判断と「却下した案とその理由」（同じ試行錯誤を防ぐため）
+3. 未解決の課題・残タスク（優先順）
+4. 直近のテスト/ビルド結果と次に実行すべき検証コマンド
+
+## 出力形式
+そのまま次のセッション先頭に貼り付けて作業を再開できる高密度な Markdown で出力してください。`,
+    quickPromptNote: '編集不要・そのまま貼付OK',
     fields: [
       {
         key: 'goal',
@@ -425,6 +610,7 @@ export const claudeCodeAndAssetsTemplates: PromptTemplate[] = [
         group: '引き継ぎ対象',
         required: true,
         outputTag: 'current_goal',
+        outputHeading: 'Current Goal',
         qualityRole: 'goal',
       },
       {
@@ -434,6 +620,7 @@ export const claudeCodeAndAssetsTemplates: PromptTemplate[] = [
         group: '出力内容',
         required: true,
         outputTag: 'instructions',
+        outputHeading: 'Instructions',
         qualityRole: 'instructions',
       },
       {
@@ -442,14 +629,15 @@ export const claudeCodeAndAssetsTemplates: PromptTemplate[] = [
         type: 'textarea',
         group: '出力内容',
         outputTag: 'output_format',
+        outputHeading: 'Output Format',
         qualityRole: 'output_format',
       },
     ],
     presets: [
       {
         id: 'default',
-        label: '新セッション移行用 HANDOFF.md 生成',
-        description: '/clear 前に実行し、次のセッションを最速で再開するためのダンプ',
+        label: '新セッション移行用 HANDOFF.md の記入例',
+        description: '/clear 前に実行し、次のセッションを最速で再開するためのダンプ例',
         values: {
           goal: '認証ミドルウェアのリファクタリングと結合テスト追加',
           instructions:

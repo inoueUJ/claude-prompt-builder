@@ -1,13 +1,29 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { ArrowRight, ChevronDown, ChevronUp, ExternalLink, ShieldCheck } from 'lucide-vue-next'
-import { PLATFORM_COMPARISON_ROWS } from '@/data/cheatsheets/comparison'
+import {
+  AlertTriangle,
+  ArrowRight,
+  ChevronDown,
+  ChevronUp,
+  ExternalLink,
+  ShieldCheck,
+} from 'lucide-vue-next'
+import {
+  HARNESS_ANTIPATTERN_ROWS,
+  HARNESS_QUADRANTS,
+  PLATFORM_COMPARISON_ROWS,
+} from '@/data/cheatsheets/comparison'
 import { VERIFIED_DATE } from '@/data/platforms'
-import { getUniqueCitationsByPlatform } from '@/data/registry'
+import {
+  getCrossPlatformResearchCitations,
+  getUniqueCitationsByPlatform,
+} from '@/data/registry'
 
 const claudeCitations = getUniqueCitationsByPlatform('claude')
 const agyCitations = getUniqueCitationsByPlatform('agy')
-const totalCitations = claudeCitations.length + agyCitations.length
+const researchCitations = getCrossPlatformResearchCitations()
+const totalCitations =
+  claudeCitations.length + agyCitations.length + researchCitations.length
 
 const showAllRefs = ref(false)
 </script>
@@ -17,11 +33,11 @@ const showAllRefs = ref(false)
     <header class="page-header">
       <span class="trust-kicker">
         <ShieldCheck :size="14" />
-        <span>公式一次ドキュメント比較ガイド（確認済: {{ VERIFIED_DATE }}）</span>
+        <span>公式一次ドキュメント＆2026実証データ比較ガイド（確認済: {{ VERIFIED_DATE }}）</span>
       </span>
       <h1 class="page-title">Claude Code vs Antigravity (AGY) 使い分けガイド</h1>
       <p class="page-intro">
-        設計思想・初期セットアップ・<code class="ap-code-inline">.md</code> 設定ファイル・検証ループの違いを3秒で俯瞰できます。
+        設計思想・プロンプト記法・<code class="ap-code-inline">.md</code> 設定ファイル・検証ループ・2026年ハーネスアンチパターンを俯瞰できます。
       </p>
     </header>
 
@@ -127,7 +143,7 @@ const showAllRefs = ref(false)
           <div class="dual-cols">
             <div class="dual-col dual-claude">
               <span class="dual-tag">Claude Code</span>
-              <p>XMLで報告基準を明示し、別セッション／Fresh-Eyes Subagent で網羅監査。</p>
+              <p>報告基準と除外条件を明示し、別セッション／Fresh-Eyes Subagent で網羅監査（生設計書貼付のみ XML 境界推奨）。</p>
               <router-link to="/claude/prompts/code-adversarial-review" class="dual-link">
                 <span>Claude 敵対レビュー</span>
                 <ArrowRight :size="13" />
@@ -145,21 +161,21 @@ const showAllRefs = ref(false)
         </article>
 
         <article class="task-card surface-card">
-          <h3>プロジェクト規約と反復手順を資産化する</h3>
+          <h3>プロジェクト規約とハーネスを引き算で育てる</h3>
           <div class="dual-cols">
             <div class="dual-col dual-claude">
               <span class="dual-tag">Claude Code</span>
-              <p><code class="ap-code-inline">/init</code> で生成した <code class="ap-code-inline">CLAUDE.md</code> を200行未満に絞り、例外ゼロ規約は Hooks へ。</p>
-              <router-link to="/claude/prompts/claude-md-setup" class="dual-link">
-                <span>CLAUDE.md テンプレート</span>
+              <p><code class="ap-code-inline">CLAUDE.md</code> を200行未満に保ち、例外ゼロは Hooks へ。節目ごとに <code class="ap-code-inline">/doctor prompt-audit</code> で引き算。</p>
+              <router-link to="/claude/prompts/claude-harness-audit" class="dual-link">
+                <span>Claude ハーネス棚卸し</span>
                 <ArrowRight :size="13" />
               </router-link>
             </div>
             <div class="dual-col dual-agy">
               <span class="dual-tag">Antigravity (AGY)</span>
-              <p><code class="ap-code-inline">AGENTS.md</code>＋4種 trigger 付き <code class="ap-code-inline">.agents/rules/</code>＋<code class="ap-code-inline">/learn</code> で還流。</p>
-              <router-link to="/agy/prompts/agy-rules-setup" class="dual-link">
-                <span>AGENTS.md / Rules</span>
+              <p><code class="ap-code-inline">AGENTS.md</code>（上限 24 KB）＋<code class="ap-code-inline">trigger: glob</code>＋<code class="ap-code-inline">/learn</code> に加え、定期棚卸しでルール衝突を除去。</p>
+              <router-link to="/agy/prompts/agy-harness-audit" class="dual-link">
+                <span>AGY ハーネス棚卸し</span>
                 <ArrowRight :size="13" />
               </router-link>
             </div>
@@ -168,7 +184,123 @@ const showAllRefs = ref(false)
       </div>
     </section>
 
-    <!-- 3. Collapsible Full Verified Official References (Saves ~1,800px of visual noise) -->
+    <!-- 3. Harness Engineering Principles & 2026 Anti-Patterns -->
+    <section class="guide-section">
+      <div class="section-head-row">
+        <div>
+          <h2>3. ハーネス設計の原則 ＆ 2026年アンチパターン（盛る前に疑う）</h2>
+          <p class="section-sub">
+            エージェント本体（Inner Harness）に対し、自分がリポジトリ側で整える環境（Outer Harness）は「決定的 vs 確率的」「事前 vs 事後」の2×2で分離し、モデル更新ごとに不要な松葉杖を削るのが2026年の定石です。
+          </p>
+        </div>
+        <div class="audit-cta-pair">
+          <router-link to="/claude/prompts/claude-harness-audit" class="ap-btn ap-btn-secondary ap-btn-sm">
+            <span>Claude 棚卸し監査</span>
+            <ArrowRight :size="13" />
+          </router-link>
+          <router-link to="/agy/prompts/agy-harness-audit" class="ap-btn ap-btn-secondary ap-btn-sm">
+            <span>AGY 棚卸し監査</span>
+            <ArrowRight :size="13" />
+          </router-link>
+        </div>
+      </div>
+
+      <!-- Compact 2x2 Outer Harness Matrix -->
+      <div class="quadrant-grid">
+        <article v-for="q in HARNESS_QUADRANTS" :key="q.id" class="quad-card surface-card">
+          <div class="quad-badges">
+            <span class="ap-badge">{{ q.axisTiming }}</span>
+            <span class="ap-badge ap-badge-accent">{{ q.axisNature }}</span>
+          </div>
+          <h3 class="quad-title">{{ q.title }}</h3>
+          <p class="quad-summary">{{ q.summary }}</p>
+          <div class="quad-examples">
+            <div class="quad-ex quad-ex-claude">
+              <strong>Claude:</strong> {{ q.claudeExamples }}
+            </div>
+            <div class="quad-ex quad-ex-agy">
+              <strong>AGY:</strong> {{ q.agyExamples }}
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- Anti-Patterns Table (Desktop) -->
+      <div class="desktop-table ap-table-wrap">
+        <table class="ap-table">
+          <thead>
+            <tr>
+              <th>やりがちな旧習慣（アンチパターン）</th>
+              <th>実測された弊害（一次データ）</th>
+              <th>2026年の推奨代替</th>
+              <th>一次根拠</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in HARNESS_ANTIPATTERN_ROWS" :key="row.id">
+              <td class="col-anti">
+                <span class="anti-label">
+                  <AlertTriangle :size="13" class="anti-icon" />
+                  <span>{{ row.antiPattern }}</span>
+                </span>
+              </td>
+              <td class="col-harm">{{ row.measuredHarm }}</td>
+              <td>{{ row.alternative }}</td>
+              <td class="col-links">
+                <a
+                  v-for="cite in row.citations"
+                  :key="cite.url"
+                  :href="cite.url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="cite-link"
+                >
+                  <span>{{ cite.title }}</span>
+                  <ExternalLink :size="11" />
+                </a>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Anti-Patterns Mobile Stacked Cards -->
+      <div class="mobile-compare-cards">
+        <article
+          v-for="row in HARNESS_ANTIPATTERN_ROWS"
+          :key="`m-${row.id}`"
+          class="m-cmp-card surface-card"
+        >
+          <h3 class="m-cmp-dim anti-label">
+            <AlertTriangle :size="14" class="anti-icon" />
+            <span>{{ row.antiPattern }}</span>
+          </h3>
+          <div class="m-cmp-block m-cmp-warn">
+            <span class="m-cmp-tag">実測された弊害</span>
+            <p>{{ row.measuredHarm }}</p>
+          </div>
+          <div class="m-cmp-block m-cmp-ok">
+            <span class="m-cmp-tag">2026年の推奨代替</span>
+            <p>{{ row.alternative }}</p>
+          </div>
+          <div class="m-cmp-refs">
+            <a
+              v-for="cite in row.citations"
+              :key="`ma-${cite.url}`"
+              :href="cite.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="cite-link"
+            >
+              <span>{{ cite.title }}</span>
+              <ExternalLink :size="11" />
+            </a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 4. Collapsible Full Verified Official & Primary References -->
     <section class="guide-section">
       <div class="refs-accordion surface-card">
         <button
@@ -180,7 +312,7 @@ const showAllRefs = ref(false)
         >
           <ShieldCheck :size="16" class="refs-icon" />
           <span class="refs-title">
-            参照している一次公式ドキュメント一覧（全 {{ totalCitations }} 件・自動監視対象）
+            参照している一次公式ドキュメント・実証論文一覧（全 {{ totalCitations }} 件・自動監視対象）
           </span>
           <ChevronUp v-if="showAllRefs" :size="16" class="refs-chevron" />
           <ChevronDown v-else :size="16" class="refs-chevron" />
@@ -201,9 +333,21 @@ const showAllRefs = ref(false)
             </div>
 
             <div class="ref-col">
-              <h3>Google Antigravity (AGY) 公式（{{ agyCitations.length }}件）</h3>
+              <h3>Google Antigravity / Gemini 公式（{{ agyCitations.length }}件）</h3>
               <ul class="ref-list">
                 <li v-for="c in agyCitations" :key="c.url">
+                  <a :href="c.url" target="_blank" rel="noopener noreferrer" class="cite-link">
+                    <span>{{ c.title }}</span>
+                    <ExternalLink :size="12" />
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            <div v-if="researchCitations.length" class="ref-col ref-col-full">
+              <h3>横断一次研究・技術記事（{{ researchCitations.length }}件）</h3>
+              <ul class="ref-list ref-list-inline">
+                <li v-for="c in researchCitations" :key="c.url">
                   <a :href="c.url" target="_blank" rel="noopener noreferrer" class="cite-link">
                     <span>{{ c.title }}</span>
                     <ExternalLink :size="12" />
@@ -427,6 +571,118 @@ const showAllRefs = ref(false)
   text-decoration: underline;
 }
 
+/* Harness Engineering 2x2 Matrix & Anti-Patterns */
+.section-head-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.section-sub {
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  max-width: 780px;
+  margin-top: 4px;
+}
+
+.audit-cta-pair {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.quadrant-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.quad-card {
+  padding: 15px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quad-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.quad-title {
+  font-size: 0.94rem;
+}
+
+.quad-summary {
+  font-size: 0.81rem;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.quad-examples {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.quad-ex {
+  font-size: 0.77rem;
+  padding: 6px 9px;
+  border-radius: var(--radius-xs);
+  color: var(--text-secondary);
+}
+
+.quad-ex strong {
+  color: var(--text-primary);
+}
+
+.quad-ex-claude {
+  background: var(--claude-soft);
+}
+
+.quad-ex-agy {
+  background: var(--agy-soft);
+}
+
+.col-anti {
+  font-weight: 700;
+  min-width: 195px;
+  color: var(--text-primary);
+}
+
+.anti-label {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.anti-icon {
+  color: var(--warning);
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.col-harm {
+  color: var(--warning);
+  font-weight: 500;
+}
+
+.m-cmp-warn {
+  background: var(--warning-soft);
+  border: 1px solid var(--warning-border);
+}
+
+.m-cmp-ok {
+  background: var(--success-soft);
+  border: 1px solid var(--success-border);
+}
+
 /* Collapsible Official References */
 .refs-accordion {
   overflow: hidden;
@@ -481,6 +737,12 @@ const showAllRefs = ref(false)
   gap: 10px;
 }
 
+.ref-col-full {
+  grid-column: 1 / -1;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
 .ref-col h3 {
   font-size: 0.88rem;
 }
@@ -490,6 +752,13 @@ const showAllRefs = ref(false)
   display: flex;
   flex-direction: column;
   gap: 7px;
+}
+
+.ref-list-inline {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 8px 16px;
 }
 
 @media (max-width: 1024px) {
@@ -507,6 +776,7 @@ const showAllRefs = ref(false)
     display: flex;
   }
 
+  .quadrant-grid,
   .refs-grid {
     grid-template-columns: 1fr;
   }

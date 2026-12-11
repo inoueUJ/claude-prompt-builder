@@ -14,6 +14,7 @@ export const agyPlanningAndReviewTemplates: PromptTemplate[] = [
     difficulty: 'beginner',
     artifactKind: 'prompt',
     provenance: 'official',
+    formatPolicy: 'flexible-md',
     renderer: 'agy-agent-task',
     counterpartId: { platform: 'claude', id: 'spec-interview' },
     agyGuidance: {
@@ -22,6 +23,16 @@ export const agyPlanningAndReviewTemplates: PromptTemplate[] = [
       recommendedMode: 'Planning Mode',
       artifactHint: '生成された Implementation Plan にインラインコメントを付けて微調整してから承認できます。',
     },
+    quickPrompt: `## Goal
+このプロジェクトで次に実装したい機能について、要件の曖昧さや設計上の分岐点を壁打ちし、承認可能な Implementation Plan を作成してください。
+
+## Scope & Context
+現在のリポジトリ構成を先に確認したうえで、まず私に目的・対象・制約を質問してください。
+
+## Constraints
+- Implementation Plan の承認が出るまで既存コードは一切編集しないこと
+- 1ターンにつき質問は2〜3問に絞り、推奨案付きの選択肢で質問すること`,
+    quickPromptNote: '編集不要・そのまま貼付OK（質問から開始）',
     fields: [
       {
         key: 'goal',
@@ -61,8 +72,8 @@ export const agyPlanningAndReviewTemplates: PromptTemplate[] = [
     presets: [
       {
         id: 'default',
-        label: '新機能の要件壁打ち→Implementation Plan作成',
-        description: 'コード変更前に設計合意を取る 0→1 スタートテンプレート',
+        label: '新機能の要件壁打ち→Implementation Plan記入例',
+        description: 'コード変更前に設計合意を取る 0→1 スタート例',
         values: {
           goal: '既存Webアプリに「ロール別アクセス制御（Admin / Editor / Viewer）」を安全に導入するための実装計画を固めたい。',
           scope:
@@ -109,12 +120,27 @@ export const agyPlanningAndReviewTemplates: PromptTemplate[] = [
     provenance: 'popular-with-official-principles',
     provenanceNote:
       '人気の Critic（敵対レビュー）パターンを、AGY 公式の読み取り専用制約・Artifact参照・明確な検証出力仕様に最適化。',
+    formatPolicy: 'flexible-md',
     renderer: 'agy-agent-task',
     counterpartId: { platform: 'claude', id: 'design-doc-adversarial-review' },
     agyGuidance: {
       recommendedMode: 'Planning Mode',
       artifactHint: '計画 Artifact や docs/ 内の設計書を @ メンションで直接渡せます。',
     },
+    quickPrompt: `## Goal
+現在の Implementation Plan（または指定設計書）について、実装着手前に「前提の穴・実コードとの矛盾・障害リスク・検証不足」を敵対的レビュアー（Critic）視点で洗い出してください。
+
+## Scope & Inputs
+- 対象計画: 現在の Implementation Plan Artifact（または \`@path/to/spec.md\`）
+- 突合対象: 計画内で言及されている既存ファイルおよび関連テスト
+
+## Constraints
+- 今回はレビューのみ。リポジトリ内のファイルは一切編集しないこと（without editing any files）
+- 文体の好みは除外し、実装失敗や本番障害に繋がる論点に集中すること
+
+## Verification
+すべての指摘に「計画内の該当箇所」と「実コードの file:line」を根拠として添え、Blocker / High / Medium 別の修正チェックリストを返してください。`,
+    quickPromptNote: 'そのまま貼付OK（現在の計画 Artifact を実コードと突合）',
     fields: [
       {
         key: 'goal',
@@ -156,8 +182,8 @@ export const agyPlanningAndReviewTemplates: PromptTemplate[] = [
     presets: [
       {
         id: 'default',
-        label: '実装前の Implementation Plan 敵対監査',
-        description: '実コードと突き合わせて計画の矛盾・見落としを炙り出す実例',
+        label: '実装前の Implementation Plan 敵対監査記入例',
+        description: '実コードと突き合わせて計画の矛盾・見落としを炙り出す例',
         values: {
           goal: '実装着手前に、現在の Implementation Plan の前提の穴・既存コードとの矛盾・障害リスク・検証不足を敵対的レビュアー（Critic）視点で徹底的に洗い出してください。',
           scope:
@@ -203,12 +229,24 @@ export const agyPlanningAndReviewTemplates: PromptTemplate[] = [
     provenance: 'popular-with-official-principles',
     provenanceNote:
       '敵対コードレビュー実践パターンに、AGY 公式の /diff・実コマンド検証・編集禁止制約を統合。',
+    formatPolicy: 'flexible-md',
     renderer: 'agy-agent-task',
     counterpartId: { platform: 'claude', id: 'code-adversarial-review' },
     agyGuidance: {
       recommendedCommands: ['/diff'],
       recommendedMode: 'Planning Mode',
     },
+    quickPrompt: `## Goal
+現在ブランチの変更差分（\`git diff main...HEAD\` および未コミット変更）を敵対的レビュアーとして監査し、バグ・回帰・セキュリティ欠陥・テスト不足を証拠付きで報告してください。
+
+## Constraints
+- ファイルを編集せずレポートのみ返すこと（without editing any files）
+- スタイルの好みは除外し、正確性・境界値・認可/セキュリティ・互換性破壊に集中すること
+
+## Verification
+1. まずプロジェクトの型チェックと単体テストを実行して機械チェック結果を確認する
+2. 各指摘に \`file:line\`・深刻度（Critical/High/Medium）・壊れるシナリオ・修正案を添え、Merge Ready / Request Changes を判定する`,
+    quickPromptNote: '編集不要・そのまま貼付OK（現在の差分を機械検証付き監査）',
     fields: [
       {
         key: 'goal',
@@ -250,8 +288,8 @@ export const agyPlanningAndReviewTemplates: PromptTemplate[] = [
     presets: [
       {
         id: 'default',
-        label: 'マージ前の敵対PRレビュー（機械検証付き）',
-        description: 'テスト実行結果＋批判的コード監査でマージ可否を判定',
+        label: 'マージ前の敵対PRレビュー記入例',
+        description: 'テスト実行結果＋批判的コード監査でマージ可否を判定する例',
         values: {
           goal: '現在ブランチの変更差分を敵対的レビュアーとして監査し、バグ・回帰・セキュリティ欠陥・テスト漏れを証拠付きで報告してください。',
           scope:
@@ -295,12 +333,27 @@ export const agyPlanningAndReviewTemplates: PromptTemplate[] = [
     difficulty: 'beginner',
     artifactKind: 'prompt',
     provenance: 'official',
+    formatPolicy: 'flexible-md',
     renderer: 'agy-agent-task',
     counterpartId: { platform: 'claude', id: 'claude-code-verified-build' },
     agyGuidance: {
       recommendedMode: 'Planning Mode',
       artifactHint: '複数ファイル変更は Planning Mode、1〜2ファイルの小修正は Fast Mode に切り替えて使えます。',
     },
+    quickPrompt: `## Goal
+[実装したい機能・修正後の振る舞いを1〜2文で記載]
+
+## Scope and Inputs
+- 対象ファイル: [@path/to/target]（任意）
+
+## Constraints
+- 新しい外部依存パッケージを追加しないこと
+- 対象外の既存仕様・公開APIには触れないこと
+
+## Verification
+1. 変更に対する正常系・境界値のユニットテストを追加する
+2. プロジェクトの型チェック・テスト・ビルドを実行し、全通過を確認して結果を報告する`,
+    quickPromptNote: '[] の1〜2箇所だけ置換して即実行',
     fields: [
       {
         key: 'goal',
@@ -344,8 +397,8 @@ export const agyPlanningAndReviewTemplates: PromptTemplate[] = [
     presets: [
       {
         id: 'default',
-        label: 'APIレート制限の実装（公式例ベース）',
-        description: '4要素＋Negative Constraints＋テスト検証を完全に満たす手本',
+        label: 'APIレート制限実装の記入例（公式例ベース）',
+        description: '4要素＋Negative Constraints＋テスト検証を満たす手本例',
         values: {
           goal: '`/api/export` エンドポイントにバースト制御とウィンドウリセット付きのレート制限を追加してください。上限超過時は HTTP 429 と `Retry-After` ヘッダー付き JSON を返すこと。',
           scope:

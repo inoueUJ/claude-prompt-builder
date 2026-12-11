@@ -1,4 +1,4 @@
-import type { PromptTemplate, RenderOutput } from '@/types/prompt'
+import type { OutputFormat, PromptTemplate, RenderOutput } from '@/types/prompt'
 import {
   renderClaudeAssetMd,
   renderClaudeCodeTask,
@@ -14,17 +14,27 @@ import {
   renderAgyMultiAgent,
   type AgyRenderOptions,
 } from './agyRenderers'
+import { canToggleFormat, getDefaultOutputFormat, renderQuickPrompt } from './quickPrompt'
 
-export type RenderOptions = AgyRenderOptions
+export { canToggleFormat, getDefaultOutputFormat, renderQuickPrompt }
+
+export interface RenderOptions extends AgyRenderOptions {
+  format?: OutputFormat
+}
 
 export function renderPrompt(
   template: PromptTemplate,
   values: Record<string, string>,
   options?: RenderOptions,
 ): RenderOutput {
+  const defaultFormat = getDefaultOutputFormat(template)
+  const effectiveFormat: OutputFormat = canToggleFormat(template)
+    ? (options?.format ?? defaultFormat)
+    : defaultFormat
+
   switch (template.renderer) {
     case 'claude-xml':
-      return renderClaudeXml(template, values)
+      return renderClaudeXml(template, values, effectiveFormat)
     case 'claude-long-context':
       return renderClaudeLongContext(template, values)
     case 'claude-system-user':
@@ -32,15 +42,15 @@ export function renderPrompt(
     case 'claude-few-shot':
       return renderClaudeFewShot(template, values)
     case 'claude-code-task':
-      return renderClaudeCodeTask(template, values)
+      return renderClaudeCodeTask(template, values, effectiveFormat)
     case 'claude-asset-md':
       return renderClaudeAssetMd(template, values)
     case 'agy-agent-task':
-      return renderAgyAgentTask(template, values, options)
+      return renderAgyAgentTask(template, values, { ...options, format: effectiveFormat })
     case 'agy-browser-verify':
-      return renderAgyBrowserVerify(template, values, options)
+      return renderAgyBrowserVerify(template, values, { ...options, format: effectiveFormat })
     case 'agy-multi-agent':
-      return renderAgyMultiAgent(template, values, options)
+      return renderAgyMultiAgent(template, values, { ...options, format: effectiveFormat })
     case 'agy-asset-md':
       return renderAgyAssetMd(template, values)
   }

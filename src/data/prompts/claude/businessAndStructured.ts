@@ -14,12 +14,35 @@ export const claudeBusinessAndStructuredTemplates: PromptTemplate[] = [
     difficulty: 'beginner',
     artifactKind: 'prompt',
     provenance: 'official',
+    formatPolicy: 'xml-recommended',
     renderer: 'claude-long-context',
     claudeGuidance: {
-      structureLabel: 'Long Context（資料上部・指示末尾）',
+      structureLabel: 'XML 推奨（複数文書の上部隔離・質問末尾配置）',
       recommendedEffort: 'high',
-      adaptiveThinkingNote: '複数資料の比較・矛盾検出は資料上部配置で最大30%品質改善すると公式記載。',
+      adaptiveThinkingNote: '複数資料の比較・矛盾検出はクエリ末尾配置で最大30%品質改善すると公式記載。',
     },
+    quickPrompt: `<documents>
+  <document index="1">
+    <source>[資料名1]</source>
+    <document_content>
+[資料1の本文をここに貼付]
+    </document_content>
+  </document>
+  <document index="2">
+    <source>[資料名2]</source>
+    <document_content>
+[資料2の本文をここに貼付]
+    </document_content>
+  </document>
+</documents>
+
+<instructions>
+提供された資料のみに基づき、[分析したい問い・比較観点] を分析してください。
+1. 回答の前に、関連する原文を一字一句そのまま <quotes> タグ内に抜粋する
+2. すべての主張に対応する資料名（Source）を併記する
+3. 資料に記載がない事項は推測せず「資料に記載なし」と明記する
+</instructions>`,
+    quickPromptNote: '資料と問いを貼るだけで即実行',
     fields: [
       {
         key: 'documents',
@@ -68,8 +91,8 @@ export const claudeBusinessAndStructuredTemplates: PromptTemplate[] = [
     presets: [
       {
         id: 'default',
-        label: '複数レポートからの競合・法務リスク横断分析',
-        description: '原文引用（<quotes>）を先行させて事実のみから回答させる実例',
+        label: '複数レポートの競合・ギャップ分析記入例',
+        description: '原文引用（<quotes>）を先行させて事実のみから回答させる例',
         values: {
           documents:
             'Source: 2026年Q3 顧客解約アンケート要約\n解約理由の上位は「初期設定の複雑さ（42%）」「社内SSO非対応（28%）」「レポート出力の手間（19%）」。\n---\nSource: 開発チームQ4ロードマップ案\nQ4は新ダッシュボードデザイン刷新（6週間）とモバイルアプリβ版（8週間）を優先予定。SSO対応は来期送り。',
@@ -112,15 +135,31 @@ export const claudeBusinessAndStructuredTemplates: PromptTemplate[] = [
     shortTitle: 'PRD・事業企画ドラフト',
     summary:
       '背景（Why）・対象読者・制約・Non-goals・成果物形式を構造化し、意思決定にそのまま使える PRD / 事業企画書を1発で出力。',
-    tags: ['PRD', '事業企画', '業務文書', 'XML'],
+    tags: ['PRD', '事業企画', '業務文書'],
     difficulty: 'beginner',
     artifactKind: 'prompt',
     provenance: 'official',
+    formatPolicy: 'flexible-md',
     renderer: 'claude-xml',
     claudeGuidance: {
-      structureLabel: 'XML構造化（業務文書）',
+      structureLabel: 'Markdown 既定（XML 切替可）',
       recommendedEffort: 'medium',
     },
+    quickPrompt: `## Context (Why)
+[解決したい課題・対象ユーザー・背景を2〜3行で記載]
+
+## Goals & Constraints
+- 成功指標（KPI）: [数値目標]
+- 期間・体制・技術制約: [制約]
+
+## Output Format
+開発チームと関係者が合意形成できる PRD ドラフトを以下の構成で作成してください（事実と仮説を明確に分けること）：
+1. エグゼクティブサマリー（5行以内）
+2. 背景と成功指標
+3. スコープ（MVP対象 / Non-goals）
+4. ユーザーフローと機能要件表
+5. リスク・未決事項リスト`,
+    quickPromptNote: '[] の3箇所だけ埋めて即実行',
     fields: [
       {
         key: 'role',
@@ -129,6 +168,7 @@ export const claudeBusinessAndStructuredTemplates: PromptTemplate[] = [
         group: '基本設定',
         required: true,
         outputTag: 'role',
+        outputHeading: 'Role',
         qualityRole: 'context',
       },
       {
@@ -138,6 +178,7 @@ export const claudeBusinessAndStructuredTemplates: PromptTemplate[] = [
         group: '基本設定',
         required: true,
         outputTag: 'context',
+        outputHeading: 'Context',
         qualityRole: 'context',
       },
       {
@@ -146,6 +187,7 @@ export const claudeBusinessAndStructuredTemplates: PromptTemplate[] = [
         type: 'textarea',
         group: '基本設定',
         outputTag: 'goals',
+        outputHeading: 'Goals',
         qualityRole: 'goal',
       },
       {
@@ -155,6 +197,7 @@ export const claudeBusinessAndStructuredTemplates: PromptTemplate[] = [
         group: '指示内容',
         required: true,
         outputTag: 'instructions',
+        outputHeading: 'Instructions',
         qualityRole: 'instructions',
       },
       {
@@ -163,6 +206,7 @@ export const claudeBusinessAndStructuredTemplates: PromptTemplate[] = [
         type: 'textarea',
         group: '制約・出力',
         outputTag: 'constraints',
+        outputHeading: 'Constraints',
         qualityRole: 'constraints',
       },
       {
@@ -171,14 +215,15 @@ export const claudeBusinessAndStructuredTemplates: PromptTemplate[] = [
         type: 'textarea',
         group: '制約・出力',
         outputTag: 'output_format',
+        outputHeading: 'Output Format',
         qualityRole: 'output_format',
       },
     ],
     presets: [
       {
         id: 'default',
-        label: '新規SaaS機能のPRDドラフト作成',
-        description: '経営・開発の両方が読める構造化PRDテンプレート',
+        label: '新規SaaS機能のPRDドラフト記入例',
+        description: '経営・開発の両方が読める構造化PRD例',
         values: {
           role: 'BtoB SaaS のシニアプロダクトマネージャー',
           context:
@@ -219,12 +264,36 @@ export const claudeBusinessAndStructuredTemplates: PromptTemplate[] = [
     difficulty: 'intermediate',
     artifactKind: 'prompt',
     provenance: 'official',
+    formatPolicy: 'xml-recommended',
     renderer: 'claude-few-shot',
     claudeGuidance: {
-      structureLabel: 'Multishot (<examples> 3〜5例)',
+      structureLabel: 'XML 推奨（<examples> 境界分離）',
       recommendedEffort: 'low',
       adaptiveThinkingNote: 'API利用時は Prefill ではなく Structured Outputs（output_config.format）と併用してください。',
     },
+    quickPrompt: `<instructions>
+入力テキストを指定の JSON スキーマへ厳密に変換してください。判断できない項目は推測せず null とし、JSON 以外の説明文は出力しないでください。
+</instructions>
+
+<output_schema>
+{ "category": "[enum定義]", "priority": "high" | "medium" | "low", "summary": string }
+</output_schema>
+
+<examples>
+  <example>
+入力: [代表例1]
+出力: {"category": "...", "priority": "high", "summary": "..."}
+  </example>
+  <example>
+入力: [エッジケース例2]
+出力: {"category": "...", "priority": "low", "summary": "..."}
+  </example>
+</examples>
+
+<input>
+[ここに処理対象のテキストを貼付]
+</input>`,
+    quickPromptNote: 'スキーマ・例示・入力を置換して貼付',
     fields: [
       {
         key: 'instructions',
@@ -267,8 +336,8 @@ export const claudeBusinessAndStructuredTemplates: PromptTemplate[] = [
     presets: [
       {
         id: 'default',
-        label: 'カスタマー問い合わせの分類＆緊急度抽出',
-        description: 'エッジケースを含む3例で JSON 出力を安定させるテンプレート',
+        label: 'カスタマー問い合わせ分類の記入例',
+        description: 'エッジケースを含む3例で JSON 出力を安定させる例',
         values: {
           instructions:
             '顧客からの問い合わせ文を分析し、指定の JSON スキーマに従ってカテゴリ・緊急度・要約を抽出してください。\n判断できない項目は推測せず null を設定してください。JSON 以外の前置きや説明文は出力しないでください。',
@@ -314,11 +383,26 @@ export const claudeBusinessAndStructuredTemplates: PromptTemplate[] = [
     difficulty: 'intermediate',
     artifactKind: 'prompt',
     provenance: 'official',
+    formatPolicy: 'xml-recommended',
     renderer: 'claude-system-user',
     claudeGuidance: {
-      structureLabel: 'System + User 分離出力',
+      structureLabel: 'XML 推奨（System / User ポリシー分離）',
       recommendedEffort: 'medium',
     },
+    quickPrompt: `<role>
+[サービス名・役割とトーンを1〜2文で記載]
+</role>
+
+<instructions>
+1. まず結論と最短の手順を簡潔に案内する
+2. 提供された参照情報のみを根拠に回答し、記載のない仕様は推測しない
+3. 質問が曖昧な場合は断定せず確認質問を1〜2点返す
+</instructions>
+
+<escalation_policy>
+- 判断不能・権限外・リスクの高い操作は自動対応せず、人間担当者への引き継ぎを案内する
+</escalation_policy>`,
+    quickPromptNote: '役割だけ置換して System Prompt に貼付',
     fields: [
       {
         key: 'role',
@@ -377,8 +461,8 @@ export const claudeBusinessAndStructuredTemplates: PromptTemplate[] = [
     presets: [
       {
         id: 'default',
-        label: 'SaaS カスタマーサポート Bot の System Prompt',
-        description: 'KB根拠回答と確実なエスカレーション境界を備えた分離設計',
+        label: 'SaaS カスタマーサポート Bot の記入例',
+        description: 'KB根拠回答と確実なエスカレーション境界を備えた分離設計例',
         values: {
           role: 'BtoB SaaS「CloudDesk」の丁寧かつ簡潔なカスタマーサポート担当',
           background:

@@ -2,6 +2,16 @@ import type { OfficialCitation, ProvenanceKind } from './citation'
 
 export type PlatformId = 'claude' | 'agy'
 
+export type OutputFormat = 'markdown' | 'xml'
+
+/**
+ * テンプレートの出力記法ポリシー（プラットフォーム固定ではなくタスク性質で定義）
+ * - fixed-md: CLAUDE.md / AGENTS.md / SKILL.md など仕様上 Markdown+YAML frontmatter 固定
+ * - xml-recommended: 複数文書・Few-shot・System Prompt・生設計書貼付など境界衝突防止のため XML 推奨
+ * - flexible-md: 対話・実装・レビュー系。両社公式実態に合わせ Markdown 既定＋任意で XML 切替可
+ */
+export type FormatPolicy = 'fixed-md' | 'xml-recommended' | 'flexible-md'
+
 export type RendererKind =
   | 'claude-xml'
   | 'claude-long-context'
@@ -94,10 +104,17 @@ export interface PromptTemplate {
   artifactKind: OutputArtifactKind
   provenance: ProvenanceKind
   provenanceNote?: string
+  formatPolicy: FormatPolicy
   renderer: RendererKind
   counterpartId?: { platform: PlatformId; id: string }
   claudeGuidance?: ClaudeGuidance
   agyGuidance?: AgyGuidance
+  /**
+   * 架空デモを含まず、そのままリポジトリ作業へ貼って即実行できる汎用ベース文（Run 用）
+   */
+  quickPrompt: string
+  /** 即コピー時の短い補足（例: そのまま貼付OK / 対象ファイルだけ置換） */
+  quickPromptNote?: string
   fields: PromptFieldDef[]
   presets: PromptPreset[]
   bestPracticeTips: string[]

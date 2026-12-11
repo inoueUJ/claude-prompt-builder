@@ -14,12 +14,13 @@ export function evaluatePrompt(
     return {
       score: 0,
       grade: 'C',
-      summary: '左のフォームに入力するか「サンプルを挿入」を押すと、公式基準でリアルタイム診断します。',
+      summary:
+        '左のフォームに入力するか「記入例を挿入」を押すと、公式基準とハーネスアンチパターン観点で診断します。',
       checks: [],
     }
   }
 
-  const common = evaluateCommonRules(template, values)
+  const common = evaluateCommonRules(template, values, rendered)
   const platform =
     template.platform === 'claude'
       ? evaluateClaudeRules(template, values, rendered)
@@ -40,10 +41,10 @@ export function evaluatePrompt(
   const summary = hasMissingRequired
     ? '必須項目が未入力です。不足している項目を埋めてから実行してください。'
     : grade === 'A'
-      ? '公式ベストプラクティスに沿った高品質な構成です。このまま実行できます。'
+      ? '過不足のない高シグナル構成です。このまま実行できます（不要な任意項目は空のままでOK）。'
       : grade === 'B'
-        ? '基本構成は良好です。提案項目を補うとさらに精度と安全性が上がります。'
-        : '必須項目または検証・制約の補強をおすすめします。'
+        ? '基本構成は良好です。警告項目を見直すとさらに精度とコスト効率が上がります。'
+        : '必須項目または警告されたアンチパターン表現の見直しをおすすめします。'
 
   return {
     score,

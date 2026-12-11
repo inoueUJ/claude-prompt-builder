@@ -9,13 +9,13 @@ import {
   getTemplatesByPlatform,
 } from '../registry'
 import { LEGACY_ROUTE_REDIRECTS } from '../legacyRedirects'
-import { renderPrompt } from '@/renderers'
+import { renderPrompt, renderQuickPrompt } from '@/renderers'
 
 describe('SSOT Registry Integrity', () => {
-  it('has 12 Claude templates and 12 AGY templates (24 total)', () => {
-    expect(getTemplatesByPlatform('claude')).toHaveLength(12)
-    expect(getTemplatesByPlatform('agy')).toHaveLength(12)
-    expect(ALL_TEMPLATES).toHaveLength(24)
+  it('has 13 Claude templates and 13 AGY templates (26 total)', () => {
+    expect(getTemplatesByPlatform('claude')).toHaveLength(13)
+    expect(getTemplatesByPlatform('agy')).toHaveLength(13)
+    expect(ALL_TEMPLATES).toHaveLength(26)
   })
 
   it('has unique (platform, id) pairs and valid category references', () => {
@@ -30,6 +30,24 @@ describe('SSOT Registry Integrity', () => {
         validCategoryIds,
         `Invalid categoryId "${tpl.categoryId}" on ${composite}`,
       ).toContain(tpl.categoryId)
+    }
+  })
+
+  it('ensures every template has a ready-to-run quickPrompt free of fictitious demo apps', () => {
+    const forbiddenDemoMarkers = ['社内ナレッジ検索ツール', 'CloudDesk', 'sku_102']
+    for (const tpl of ALL_TEMPLATES) {
+      expect(
+        tpl.quickPrompt.trim().length,
+        `Empty quickPrompt on ${tpl.platform}:${tpl.id}`,
+      ).toBeGreaterThan(30)
+      const renderedQuick = renderQuickPrompt(tpl, { prefixCommandEnabled: true })
+      expect(renderedQuick).not.toContain('<undefined>')
+      for (const marker of forbiddenDemoMarkers) {
+        expect(
+          renderedQuick,
+          `Fictitious demo marker "${marker}" leaked into quickPrompt on ${tpl.platform}:${tpl.id}`,
+        ).not.toContain(marker)
+      }
     }
   })
 
@@ -65,9 +83,15 @@ describe('SSOT Registry Integrity', () => {
     }
   })
 
-  it('ensures all playbook and cheatsheet relatedPromptIds resolve to real templates', () => {
+  it('ensures all playbook and cheatsheet relatedPromptIds and primaryPromptId resolve to real templates', () => {
     for (const platform of ['claude', 'agy'] as const) {
       for (const step of ALL_PLAYBOOKS[platform].steps) {
+        if (step.primaryPromptId) {
+          expect(
+            step.relatedPromptIds,
+            `primaryPromptId "${step.primaryPromptId}" not in relatedPromptIds on ${step.id}`,
+          ).toContain(step.primaryPromptId)
+        }
         for (const id of step.relatedPromptIds) {
           expect(
             getTemplateById(platform, id),
